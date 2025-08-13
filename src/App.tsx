@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useOutlet } from 'react-router-dom'
+import { useNavigate, useOutlet } from 'react-router-dom'
 import { Typography } from 'antd'
 import AchievementsList from './components/AchievementsList'
 import HomePage from './components/HomePage'
@@ -21,6 +21,7 @@ function App() {
   const [checking, setChecking] = useState(true)
   const [showAssignAdmin, setShowAssignAdmin] = useState(false)
   const outlet = useOutlet()
+  const navigate = useNavigate()
 
   useEffect(() => {
     const load = async () => {
@@ -52,7 +53,14 @@ function App() {
         }
       }} />
     )
-    if (selected === 'profile' && profileUserId) return <ProfilePage userId={profileUserId} />
+    if (selected === 'profile' && profileUserId) return (
+      <ProfilePage
+        userId={profileUserId}
+        onBackToContacts={() => {
+          setSelected('users')
+        }}
+      />
+    )
     if (selected === 'selfReviews') return <SelfReportReviewList />
     if (selected === 'notificationTemplates') return <NotificationTemplatesPage />
     if (selected === 'permissionCenter') return <PermissionCenterPage />
@@ -88,10 +96,16 @@ function App() {
     return <LoginPanel />
   }
 
+  const handleNavigate = (key: NavKey) => {
+    // 切换主模块时清除子路由（如 /self-report/edit），确保侧边栏点击生效
+    navigate('/')
+    setSelected(key)
+  }
+
   return (
     <AdminLayout
       selected={selected}
-      onNavigate={setSelected}
+      onNavigate={handleNavigate}
       userName={me.name}
       userRoles={me.roles}
     >

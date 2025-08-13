@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { userService, type User } from "@/services/users";
+import { ArrowLeftOutlined } from '@ant-design/icons';
 import { ApiError, errorHandler } from "@/utils/api";
 import UserAchievementShowcase from "./UserAchievementShowcase";
 import MarkdownView from "@/components/MarkdownView";
 import { api } from "@/utils/api";
 import { authService, type UserInfo } from "@/services/auth";
 
-export default function ProfilePage({ userId }: { userId: string }) {
+export default function ProfilePage({ userId, onBackToContacts }: { userId: string; onBackToContacts?: () => void }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -124,6 +125,16 @@ export default function ProfilePage({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-8 fade-in">
+      <div className="flex items-center">
+        <button
+          aria-label="返回通讯录"
+          className="group inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-emerald-200 bg-white/70 text-emerald-800 text-sm shadow-sm hover:bg-white hover:shadow transition"
+          onClick={() => (onBackToContacts ? onBackToContacts() : history.back())}
+        >
+          <ArrowLeftOutlined className="text-emerald-600 transition-transform group-hover:-translate-x-0.5" />
+          <span>返回通讯录</span>
+        </button>
+      </div>
       {/* Profile Header */}
       <div className="profile-header text-white">
         <div className="relative z-10 flex items-center gap-6">

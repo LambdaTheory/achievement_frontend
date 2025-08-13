@@ -198,7 +198,13 @@ export default function SelfReportEditor({ onBack }: { onBack?: () => void }) {
 
         {/* 预览 */}
         <div className={`p-4 border-t md:border-l md:border-t-0 bg-white ${preview ? '' : 'hidden md:block'}`}>
-          <div className="text-sm text-gray-500 mb-2">预览</div>
+          <div className="flex items-center justify-between mb-2">
+            <div className="text-sm text-gray-500">预览</div>
+            <button
+              className="px-2 py-1 rounded bg-gray-200 text-gray-800 text-xs"
+              onClick={() => (onBack ? onBack() : navigate(-1))}
+            >返回上一页</button>
+          </div>
           <div className="prose prose-sm md:prose-lg max-w-none">
             <MarkdownPreview content={content} />
           </div>

@@ -54,6 +54,12 @@ VITE_API_BASE_URL=http://localhost:3000/api/v1
 - `App.tsx` 负责读取当前用户并在后台布局中渲染模块
 - 保留原有 `AchievementsList`、`UserAchievementShowcase`，集成到后台布局
 
+### 近期改动
+
+- 修复：进入“编辑自述”子路由后，侧边栏点击无响应的问题。现在切换左侧菜单会先回到根路径并更新所选模块（见 `src/App.tsx` 中 `handleNavigate`）。
+- 优化：在“编辑自述”右侧预览区域顶部增加“返回上一页”按钮，便于快速返回（见 `src/components/SelfReportEditor.tsx`）。
+- 新增：在员工主页（`ProfilePage`）左上角加入“返回通讯录”按钮；当从通讯录打开他人主页时，可快速切回通讯录（见 `src/App.tsx` 传入 `onBackToContacts` 回调与 `src/components/ProfilePage.tsx`）。
+
 ### 主题与配色（统一规范）
 
 - 品牌主色：`#10b981`（Tailwind `emerald-500`），辅色：`#14b8a6`
