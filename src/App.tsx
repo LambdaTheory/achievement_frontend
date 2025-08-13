@@ -6,17 +6,20 @@ import HomePage from './components/HomePage'
 import Contacts from './components/Contacts'
 import ProfilePage from '@/components/ProfilePage'
 import AdminLayout, { type NavKey } from '@/components/layout/AdminLayout'
+import AdminAssignmentModal from '@/components/AdminAssignmentModal'
 import SelfReportReviewList from './components/SelfReportReviewList'
 import Dashboard from '@/components/Dashboard'
 import LoginPanel from '@/components/LoginPanel'
 import { authService, type UserInfo } from '@/services/auth'
 import NotificationTemplatesPage from './components/NotificationTemplatesPage'
+import PermissionCenterPage from './components/PermissionCenterPage'
 
 function App() {
   const [selected, setSelected] = useState<NavKey>('home')
   const [profileUserId, setProfileUserId] = useState<string | null>(null)
   const [me, setMe] = useState<UserInfo | null>(null)
   const [checking, setChecking] = useState(true)
+  const [showAssignAdmin, setShowAssignAdmin] = useState(false)
   const outlet = useOutlet()
 
   useEffect(() => {
@@ -52,6 +55,7 @@ function App() {
     if (selected === 'profile' && profileUserId) return <ProfilePage userId={profileUserId} />
     if (selected === 'selfReviews') return <SelfReportReviewList />
     if (selected === 'notificationTemplates') return <NotificationTemplatesPage />
+    if (selected === 'permissionCenter') return <PermissionCenterPage />
     return null
   }, [selected, profileUserId, me])
 
@@ -92,6 +96,11 @@ function App() {
       userRoles={me.roles}
     >
       {outlet ?? content}
+      <AdminAssignmentModal
+        isOpen={showAssignAdmin}
+        onClose={() => setShowAssignAdmin(false)}
+        onSuccess={() => setShowAssignAdmin(false)}
+      />
     </AdminLayout>
   )
 }

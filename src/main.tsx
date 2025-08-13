@@ -25,7 +25,7 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ConfigProvider locale={zhCN} theme={{ token: { colorPrimary: '#1677ff' } }}>
+    <ConfigProvider locale={zhCN} theme={{ token: { colorPrimary: '#10b981' } }}>
       <RouterProvider router={router} />
     </ConfigProvider>
   </StrictMode>,

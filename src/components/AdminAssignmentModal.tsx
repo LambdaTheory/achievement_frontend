@@ -50,10 +50,7 @@ export default function AdminAssignmentModal({ isOpen, onClose, onSuccess }: Adm
       setAssigning(userId);
       setError(null);
 
-      await userService.assignRole({
-        userId: userId,
-        role: 'admin'
-      });
+      await userService.assignRole({ userId: userId, roleType: 'admin' });
 
       // 从列表中移除已分配的用户
       setUsers(users.filter(user => user.id !== userId));

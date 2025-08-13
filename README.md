@@ -53,6 +53,28 @@ VITE_API_BASE_URL=http://localhost:3000/api/v1
   - 通讯录、个人主页、成就展示等页面均已替换为 antd 组件。
 - `App.tsx` 负责读取当前用户并在后台布局中渲染模块
 - 保留原有 `AchievementsList`、`UserAchievementShowcase`，集成到后台布局
+
+### 主题与配色（统一规范）
+
+- 品牌主色：`#10b981`（Tailwind `emerald-500`），辅色：`#14b8a6`
+- 中性色：
+  - 背景 `--background: 255 255 255`（白）
+  - 表面 `--surface: 248 250 252`，提升 `--surface-elevated: 241 245 249`
+  - 卡片 `--surface-card: 255 255 255`
+- 文本：`--text-primary: 15 23 42`、`--text-secondary: 71 85 105`、`--text-muted: 148 163 184`
+- 语义色：成功 `--brand-success: 34 197 94`、警告 `--brand-warning: 251 146 60`、错误 `--brand-error: 239 68 68`
+
+实现方式：
+
+- 所有颜色以 CSS 变量（RGB 三元组）定义在 `src/index.css` 的 `:root` 和 `[data-theme="dark"]` 下。
+- Tailwind 的颜色映射已改为 `rgb(var(--...))`（见 `tailwind.config.js`），避免将 RGB 变量误用为 HSL 造成偏色。
+- Ant Design 主题主色在 `src/main.tsx` 通过 `ConfigProvider` 设为 `#10b981`。
+
+使用约定：
+
+- 页面背景统一使用 `bg-background`，内容容器使用 `bg-surface`/`bg-surface-card`。
+- 强调/按钮梯度使用 `from-emerald-500 to-teal-500` 或 `.btn-primary`/`.gradient-text` 组件类。
+- 禁止直接写死高饱和度黄色背景；如需提示色，使用语义类或变量（如 `--brand-warning`）。
 - 新增 `Contacts.tsx` 展示通讯录（进入“用户”菜单自动加载 `/api/v1/users/directory`）
   - 支持点击联系人打开“员工主页”弹窗，展示该员工的基础信息与其“展示中的成就”（与总览页的成就展示组件复用）。
   - 组件：`src/components/ProfileModal.tsx`（弹窗）+ `src/components/UserAchievementShowcase.tsx`（支持传入 `userId` 查看他人，未传为“我的”并支持编辑展示）。

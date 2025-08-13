@@ -22,7 +22,8 @@ export interface User {
 
 export type AssignRoleRequest = {
   userId: string;
-  role: string;
+  roleType?: string; // 后端期望的字段
+  role?: string;     // 兼容旧字段，内部会映射为 roleType
 } & Record<string, unknown>;
 
 // 后端 /users 返回的原始结构
@@ -111,14 +112,18 @@ export const userService = {
    * 分配角色给用户
    */
   async assignRole(data: AssignRoleRequest): Promise<{ message: string }> {
-    return api.post<{ message: string }>('/permissions/assign-role', data as Record<string, unknown>);
+    const payload: Record<string, unknown> = {
+      userId: data.userId,
+      roleType: data.roleType ?? data.role, // 兼容：优先使用 roleType
+    };
+    return api.post<{ message: string }>('/permissions/assign-role', payload);
   },
 
   /**
    * 获取用户权限
    */
   async getUserPermissions(userId: string): Promise<string[]> {
-    return api.get<string[]>(`/permissions/user/${userId}`);
+    return api.get<string[]>(`/permissions/user/${encodeURIComponent(userId)}/permissions`);
   },
 
   /**

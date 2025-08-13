@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { Button, } from 'antd';
-import { DashboardOutlined, TeamOutlined, TrophyOutlined, LogoutOutlined, SolutionOutlined, UserOutlined, NotificationOutlined } from '@ant-design/icons';
+import { DashboardOutlined, TeamOutlined, TrophyOutlined, LogoutOutlined, SolutionOutlined, UserOutlined, NotificationOutlined, CrownOutlined } from '@ant-design/icons';
 
 
-export type NavKey = 'home' | 'achievements' | 'users' | 'profile' | 'my' | 'selfReviews' | 'notificationTemplates';
+export type NavKey = 'home' | 'achievements' | 'users' | 'profile' | 'my' | 'selfReviews' | 'notificationTemplates' | 'assignAdmin' | 'permissionCenter';
 
 export interface NavItem {
   key: NavKey;
@@ -23,6 +23,7 @@ export interface AdminLayoutProps {
 
 export function AdminLayout({ userName, userRoles, selected, onNavigate, onLogout, children }: AdminLayoutProps) {
   const isAdmin = (userRoles || []).some(r => r === 'admin' || r === 'super_admin');
+  const isSuperAdmin = (userRoles || []).some(r => r === 'super_admin');
   
   const nav: NavItem[] = [
     { key: 'home', label: '主页', icon: <DashboardOutlined /> },
@@ -31,6 +32,7 @@ export function AdminLayout({ userName, userRoles, selected, onNavigate, onLogou
     { key: 'achievements', label: '成就管理', icon: <TrophyOutlined /> },
     { key: 'selfReviews', label: '员工自述审核', icon: <SolutionOutlined />, hidden: !isAdmin },
     { key: 'notificationTemplates', label: '通知模板', icon: <NotificationOutlined />, hidden: !isAdmin },
+    { key: 'permissionCenter', label: '权限中心', icon: <CrownOutlined />, hidden: !isSuperAdmin },
   ];
 
   return (
