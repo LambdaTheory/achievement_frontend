@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Button } from '@/components/ui/button';
 import { achievementService, type Achievement, type RarityOption, type UpdateAchievementRequest } from '../services/achievements';
 import { ApiError, errorHandler } from '../utils/api';
 

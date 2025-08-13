@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { userService } from '@/services/users';
-import { Avatar } from 'antd';
 
 type DirectoryUser = { id: string; name: string; nickname?: string; avatar?: string };
 

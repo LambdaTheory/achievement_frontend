@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { achievementService, type Achievement, type RarityOption, type UserAchievement } from '../services/achievements';
 import { authService, type UserInfo } from '../services/auth';
-import { Card } from 'antd';
 import { LockOutlined } from '@ant-design/icons';
 
 type ShowcaseItem = {
