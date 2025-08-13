@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { userService, type User } from '../services/users';
 import { achievementService, type Achievement } from '../services/achievements';
 import { notificationsService } from '../services/notifications';
+import { feishuService, type FeishuChatItem } from '../services/feishu';
 import { ApiError, errorHandler } from '../utils/api';
 
 interface AchievementGrantModalProps {
@@ -17,12 +18,18 @@ const REQUIRE_PERMISSION = 'achievement:grant';
 export default function AchievementGrantModal({ isOpen, onClose, onSuccess, currentUserPermissions }: AchievementGrantModalProps) {
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [notifying, setNotifying] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [users, setUsers] = useState<User[]>([]);
   const [achievements, setAchievements] = useState<Achievement[]>([]);
 
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
+  const [chatPickerOpen, setChatPickerOpen] = useState(false);
+  const [chatLoading, setChatLoading] = useState(false);
+  const [chats, setChats] = useState<FeishuChatItem[]>([]);
+  const [selectedChatId, setSelectedChatId] = useState<string>('');
+  const [grantedAchievementId, setGrantedAchievementId] = useState<number | null>(null);
 
   const hasPermission = useMemo(() => currentUserPermissions?.includes(REQUIRE_PERMISSION), [currentUserPermissions]);
 
@@ -69,18 +76,20 @@ export default function AchievementGrantModal({ isOpen, onClose, onSuccess, curr
       if (failed.length > 0) {
         setError(`部分失败：${failed.map(f => `${f.userId}:${f.reason || '失败'}`).join(', ')}`);
       } else {
-        // 授予成功后，尝试获取模板并发送通知（失败不阻塞流程）
+        // 发放成功 → 打开群组选择器
+        setGrantedAchievementId(achievementId);
+        setChatPickerOpen(true);
+        // 预加载群列表
         try {
-          const tpl = await notificationsService.getCurrentAchievementGrantTemplate();
-          const succUserIds = res.results.filter(r => r.success).map(r => r.userId);
-          if (succUserIds.length > 0) {
-            await notificationsService.sendAchievementGranted(achievementId, succUserIds, tpl?.id);
-          }
-        } catch (notifyErr) {
-          console.warn('发送通知失败：', notifyErr);
+          setChatLoading(true);
+          const chatRes = await feishuService.listChats({ page_size: 20, sort_type: 'ByCreateTimeAsc' });
+          setChats(chatRes?.data?.items || []);
+        } catch (e) {
+          console.warn('加载群聊失败：', e);
+          setChats([]);
+        } finally {
+          setChatLoading(false);
         }
-        onSuccess();
-        onClose();
       }
     } catch (err) {
       console.error('Grant achievement error:', err);
@@ -174,6 +183,75 @@ export default function AchievementGrantModal({ isOpen, onClose, onSuccess, curr
           <Button onClick={onClose} className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2">关闭</Button>
         </div>
       </div>
+
+      {/* 群组选择弹窗 */}
+      {chatPickerOpen && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="card-base w-full max-w-2xl mx-4">
+            <div className="p-5 border-b border-border-muted flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-text-primary">选择要通知的群组（可选）</h3>
+              <button
+                disabled={notifying}
+                onClick={() => { if (notifying) return; setChatPickerOpen(false); onSuccess(); onClose(); }}
+                className={`text-text-muted hover:text-text-primary text-2xl ${notifying ? 'opacity-50 cursor-not-allowed' : ''}`}
+                aria-disabled={notifying}
+              >×</button>
+            </div>
+            <div className="p-5 max-h-[60vh] overflow-y-auto">
+              {chatLoading ? (
+                <div className="flex items-center py-6"><div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div><span className="ml-2 text-gray-600">加载群列表...</span></div>
+              ) : (
+                <div className="divide-y border rounded-md overflow-hidden">
+                  {(chats || []).map(c => (
+                    <label key={c.chat_id} className="flex items-center gap-3 p-3 cursor-pointer hover:bg-gray-50">
+                      {c.avatar && <img src={c.avatar} alt={c.name} className="w-9 h-9 rounded" />}
+                      <div className="flex-1">
+                        <div className="text-sm text-gray-800 flex items-center gap-2">
+                          <span>{c.name}</span>
+                          {c.external && <span className="text-[10px] px-1.5 py-0.5 rounded bg-yellow-100 text-yellow-700">外部</span>}
+                        </div>
+                        <div className="text-xs text-gray-500">{c.chat_id}</div>
+                        {c.description && <div className="text-xs text-gray-400 mt-0.5 line-clamp-1">{c.description}</div>}
+                      </div>
+                      <input type="radio" name="chat" checked={selectedChatId === c.chat_id} onChange={() => setSelectedChatId(c.chat_id)} />
+                    </label>
+                  ))}
+                  {(!chats || chats.length === 0) && <div className="p-3 text-sm text-gray-600">暂无可用群</div>}
+                </div>
+              )}
+            </div>
+            <div className="p-4 border-t bg-gray-50 flex justify-end gap-3">
+              <Button
+                disabled={notifying}
+                onClick={() => { if (notifying) return; setChatPickerOpen(false); onSuccess(); onClose(); }}
+                className={`bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 ${notifying ? 'opacity-70 cursor-not-allowed' : ''}`}
+              >{notifying ? '请稍候...' : '跳过'}</Button>
+              <Button
+                disabled={!selectedChatId || notifying || !grantedAchievementId}
+                onClick={async () => {
+                  if (!selectedChatId || notifying) return;
+                  try {
+                    setNotifying(true);
+                    const succUserIds = selectedUserIds;
+                    const tpl = await notificationsService.getCurrentAchievementGrantTemplate();
+                    if (succUserIds.length > 0 && grantedAchievementId) {
+                      await notificationsService.sendAchievementGranted(grantedAchievementId, succUserIds, tpl?.id, selectedChatId);
+                    }
+                  } catch (e) {
+                    console.warn('发送群通知失败：', e);
+                  } finally {
+                    setNotifying(false);
+                    setChatPickerOpen(false);
+                    onSuccess();
+                    onClose();
+                  }
+                }}
+                className={`bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 ${(!selectedChatId || notifying || !grantedAchievementId) ? 'opacity-70 cursor-not-allowed' : ''}`}
+              >{notifying ? '发送中...' : '发送到所选群组'}</Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 } 

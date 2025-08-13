@@ -59,6 +59,11 @@ VITE_API_BASE_URL=http://localhost:3000/api/v1
 - 修复：进入“编辑自述”子路由后，侧边栏点击无响应的问题。现在切换左侧菜单会先回到根路径并更新所选模块（见 `src/App.tsx` 中 `handleNavigate`）。
 - 优化：在“编辑自述”右侧预览区域顶部增加“返回上一页”按钮，便于快速返回（见 `src/components/SelfReportEditor.tsx`）。
 - 新增：在员工主页（`ProfilePage`）左上角加入“返回通讯录”按钮；当从通讯录打开他人主页时，可快速切回通讯录（见 `src/App.tsx` 传入 `onBackToContacts` 回调与 `src/components/ProfilePage.tsx`）。
+- 优化：发放成就后“选择群组”弹窗交互与样式（`src/components/AchievementGrantModal.tsx`）：
+  - 防重复发送：新增发送中状态 `notifying`，在发送期间禁用“关闭/跳过/发送”按钮，避免多次点击导致重复通知。
+  - 正确通知目标：记录本次发放的成就 ID（`grantedAchievementId`），发送群通知时不再使用占位/错误的成就 ID。
+  - 细节样式：更合理的卡片宽度、圆角与阴影、群列表信息展示细化（外部群标记、描述行、头像尺寸）。
+  - 遮罩/毛玻璃：取消毛玻璃，使用纯净半透明遮罩（`bg-black/50`）与实体卡片（`card-base`），观感更清晰。
 
 ### 主题与配色（统一规范）
 

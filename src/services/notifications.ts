@@ -30,8 +30,11 @@ export const notificationsService = {
     return api.delete<{ id: number }>(`/notifications/templates/${encodeURIComponent(String(id))}`);
   },
 
-  async sendAchievementGranted(achievementId: number, userIds: string[], templateDbId?: number): Promise<{ results: Array<{ userId: string; success: boolean; reason?: string; uuid?: string }>; summary: { total: number; success: number; failed: number } }> {
-    return api.post('/notifications/achievements/granted/send', { achievementId, userIds, templateDbId } as Record<string, unknown>);
+  async sendAchievementGranted(achievementId: number, userIds: string[], templateDbId?: number, chatId?: string): Promise<{ results: Array<{ userId: string; success: boolean; reason?: string; uuid?: string }>; summary: { total: number; success: number; failed: number } }> {
+    const payload: Record<string, unknown> = { achievementId, userIds };
+    if (typeof templateDbId === 'number') payload.templateDbId = templateDbId;
+    if (chatId && chatId.trim()) payload.chatId = chatId.trim();
+    return api.post('/notifications/achievements/granted/send', payload);
   }
 };
 
