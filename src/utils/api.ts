@@ -18,6 +18,8 @@ export interface RequestConfig {
   headers?: Record<string, string>;
   body?: BodyInit | Record<string, unknown> | null;
   timeout?: number;
+  // Query string parameters for GET-like requests
+  params?: Record<string, unknown>;
 }
 
 // API 错误类
@@ -79,6 +81,26 @@ function buildUrl(endpoint: string): string {
   const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
   
   return `${API_BASE_URL}${normalizedEndpoint}`;
+}
+
+/**
+ * 序列化查询参数
+ */
+function buildQuery(params?: Record<string, unknown>): string {
+  if (!params) return '';
+  const usp = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value === undefined || value === null) return;
+    if (Array.isArray(value)) {
+      value.forEach(v => usp.append(key, String(v)));
+    } else if (value instanceof Date) {
+      usp.set(key, value.toISOString());
+    } else {
+      usp.set(key, String(value));
+    }
+  });
+  const qs = usp.toString();
+  return qs ? `?${qs}` : '';
 }
 
 /**
@@ -168,9 +190,16 @@ async function request<T>(
     headers: customHeaders,
     body,
     timeout = 10000,
+    params,
   } = config;
   
-  const url = buildUrl(endpoint);
+  let url = buildUrl(endpoint);
+  if (params && method === 'GET') {
+    const qs = buildQuery(params);
+    if (qs) {
+      url += (url.includes('?') ? '&' : '') + qs.slice(1);
+    }
+  }
   const headers = buildHeaders(customHeaders);
   
   // 构建请求配置

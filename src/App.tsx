@@ -13,6 +13,7 @@ import LoginPanel from '@/components/LoginPanel'
 import { authService, type UserInfo } from '@/services/auth'
 import NotificationTemplatesPage from './components/NotificationTemplatesPage'
 import PermissionCenterPage from './components/PermissionCenterPage'
+import OperationLogsPage from './components/OperationLogsPage'
 
 function App() {
   const [selected, setSelected] = useState<NavKey>('home')
@@ -64,6 +65,7 @@ function App() {
     if (selected === 'selfReviews') return <SelfReportReviewList />
     if (selected === 'notificationTemplates') return <NotificationTemplatesPage />
     if (selected === 'permissionCenter') return <PermissionCenterPage />
+    if (selected === 'auditLogs') return <OperationLogsPage />
     return null
   }, [selected, profileUserId, me])
 

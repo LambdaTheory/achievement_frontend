@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { Button, } from 'antd';
-import { DashboardOutlined, TeamOutlined, TrophyOutlined, LogoutOutlined, SolutionOutlined, UserOutlined, NotificationOutlined, CrownOutlined } from '@ant-design/icons';
+import { DashboardOutlined, TeamOutlined, TrophyOutlined, LogoutOutlined, SolutionOutlined, UserOutlined, NotificationOutlined, CrownOutlined, FileTextOutlined } from '@ant-design/icons';
 
 
-export type NavKey = 'home' | 'achievements' | 'users' | 'profile' | 'my' | 'selfReviews' | 'notificationTemplates' | 'assignAdmin' | 'permissionCenter';
+export type NavKey = 'home' | 'achievements' | 'users' | 'profile' | 'my' | 'selfReviews' | 'notificationTemplates' | 'assignAdmin' | 'permissionCenter' | 'auditLogs';
 
 export interface NavItem {
   key: NavKey;
@@ -33,6 +33,7 @@ export function AdminLayout({ userName, userRoles, selected, onNavigate, onLogou
     { key: 'selfReviews', label: '员工自述审核', icon: <SolutionOutlined />, hidden: !isAdmin },
     { key: 'notificationTemplates', label: '通知模板', icon: <NotificationOutlined />, hidden: !isAdmin },
     { key: 'permissionCenter', label: '权限中心', icon: <CrownOutlined />, hidden: !isSuperAdmin },
+    { key: 'auditLogs', label: '操作日志', icon: <FileTextOutlined />, hidden: !isSuperAdmin },
   ];
 
   return (
