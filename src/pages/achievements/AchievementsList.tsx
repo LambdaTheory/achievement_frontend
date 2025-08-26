@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { achievementService, type Achievement, type PaginatedResult, type RarityOption } from '../services/achievements';
-import { ApiError, errorHandler } from '../utils/api';
-import { Button } from './ui/button';
-import AchievementGrantModal from './AchievementGrantModal';
-import AchievementRevokeModal from './AchievementRevokeModal';
-import { authService, type UserInfo } from '../services/auth';
-import AchievementEditModal from './AchievementEditModal';
-import AchievementCreateModal from './AchievementCreateModal';
+import { achievementService, type Achievement, type PaginatedResult, type RarityOption } from '../../services/achievements';
+import { ApiError, errorHandler } from '../../utils/api';
+import { Button } from '../../components/ui/button';
+import AchievementGrantModal from './components/AchievementGrantModal';
+import AchievementRevokeModal from './components/AchievementRevokeModal';
+import { authService, type UserInfo } from '../../services/auth';
+import AchievementEditModal from './components/AchievementEditModal';
+import AchievementCreateModal from '../../components/AchievementCreateModal';
 import { Table } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { Popconfirm, Input, Select, Space, Button as AntButton } from 'antd';
@@ -290,4 +290,4 @@ export default function AchievementsList() {
       )}
     </div>
   );
-} 
+}

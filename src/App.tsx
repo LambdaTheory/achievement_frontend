@@ -1,19 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useOutlet } from 'react-router-dom'
 import { Typography } from 'antd'
-import AchievementsList from './components/AchievementsList'
-import HomePage from './components/HomePage'
-import Contacts from './components/Contacts'
-import ProfilePage from '@/components/ProfilePage'
+import AchievementsList from './pages/achievements/AchievementsList'
+import HomePage from './pages/home/HomePage'
+import Contacts from './pages/contacts/Contacts'
+import ProfilePage from '@/pages/profile/ProfilePage'
 import AdminLayout, { type NavKey } from '@/components/layout/AdminLayout'
 import AdminAssignmentModal from '@/components/AdminAssignmentModal'
-import SelfReportReviewList from './components/SelfReportReviewList'
-import Dashboard from '@/components/Dashboard'
+import SelfReportReviewList from './pages/self-report-review/SelfReportReviewList'
+import Dashboard from '@/pages/dashboard/Dashboard'
 import LoginPanel from '@/components/LoginPanel'
 import { authService, type UserInfo } from '@/services/auth'
-import NotificationTemplatesPage from './components/NotificationTemplatesPage'
-import PermissionCenterPage from './components/PermissionCenterPage'
-import OperationLogsPage from './components/OperationLogsPage'
+import NotificationTemplatesPage from './pages/notification-templates/NotificationTemplatesPage'
+import PermissionCenterPage from './pages/permission-center/PermissionCenterPage'
+import OperationLogsPage from './pages/operation-logs/OperationLogsPage'
 
 function App() {
   const [selected, setSelected] = useState<NavKey>('home')
@@ -41,7 +41,14 @@ function App() {
   // 无
 
   const content = useMemo(() => {
-    if (selected === 'home') return <HomePage />
+    if (selected === 'home') return <HomePage onOpenProfile={(uid) => {
+      if (me?.userId === uid) {
+        setSelected('my')
+      } else {
+        setProfileUserId(uid)
+        setSelected('profile')
+      }
+    }} />
     if (selected === 'my') return <Dashboard />
     if (selected === 'achievements') return <AchievementsList />
     if (selected === 'users') return (

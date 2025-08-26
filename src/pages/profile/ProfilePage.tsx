@@ -1,0 +1,280 @@
+import { useEffect, useMemo, useState } from "react";
+import { userService, type User } from "@/services/users";
+import { ArrowLeftOutlined } from '@ant-design/icons';
+import { ApiError, errorHandler } from "@/utils/api";
+import UserAchievementShowcase from "@/components/UserAchievementShowcase";
+import { api } from "@/utils/api";
+import { authService, type UserInfo } from "@/services/auth";
+
+export default function ProfilePage({ userId, onBackToContacts }: { userId: string; onBackToContacts?: () => void }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string | undefined>(undefined);
+  const [totalExp, setTotalExp] = useState<number | undefined>(undefined);
+  const [likeLoading, setLikeLoading] = useState(false);
+  const [likedToday, setLikedToday] = useState<boolean | null>(null);
+  const [totalLikesReceived, setTotalLikesReceived] = useState<number | null>(null);
+  const [latestSelfDesc, setLatestSelfDesc] = useState<string | null>(null);
+  const [me, setMe] = useState<UserInfo | null>(null);
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        // 当前登录用户，用于判断是否本人
+        try {
+          const current = await authService.getCurrentUser();
+          setMe(current);
+        } catch {
+          setMe(null);
+        }
+        const u = await userService.getUserById(userId);
+        setUser(u);
+        setAvatarUrl(u.avatar);
+        setTotalExp(u.totalExp);
+        
+        const status = await userService.getLikeStatusToday(userId);
+        setLikedToday(!!status.liked);
+        
+        try {
+          const total = await userService.getTotalLikesReceived(userId);
+          setTotalLikesReceived(total.totalLikesReceived ?? 0);
+        } catch {
+          setTotalLikesReceived(null);
+        }
+
+        try {
+          const latest = await api.get<{
+            id: number;
+            userId: string;
+            content: string;
+            status: string;
+            approveTime?: string;
+          } | null>(
+            `/self-reports/user/${encodeURIComponent(userId)}/latest/approved`
+          );
+          setLatestSelfDesc(latest?.content ?? null);
+        } catch {
+          setLatestSelfDesc(null);
+        }
+      } catch (e) {
+        const msg =
+          e instanceof ApiError
+            ? errorHandler.getUserFriendlyMessage(e)
+            : (e as Error).message;
+        setError(msg);
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, [userId]);
+
+  const levelRange = useMemo(() => {
+    const level = user?.level ?? 0;
+    if (level <= 0) return { min: 0, max: 4 };
+    if (level === 1) return { min: 5, max: 29 };
+    if (level === 2) return { min: 30, max: 69 };
+    return { min: 70, max: Infinity };
+  }, [user?.level]);
+
+  const progress = useMemo(() => {
+    if (typeof totalExp !== "number") return { percent: 0, visiblePercent: 0, current: 0, span: 0 };
+    const max = levelRange.max;
+    if (!isFinite(max)) return { percent: 100, visiblePercent: 100, current: totalExp, span: 0 };
+    const nextThreshold = max + 1;
+    const pct = Math.round((Math.min(totalExp, nextThreshold) / nextThreshold) * 100);
+    return { percent: pct, visiblePercent: pct, current: totalExp, span: nextThreshold };
+  }, [totalExp, levelRange]);
+
+  const nextLevelText = useMemo(() => {
+    if (typeof totalExp !== "number") return "经验：—";
+    if (!isFinite(levelRange.max)) return "已满级";
+    const nextMin = levelRange.max + 1;
+    const remaining = Math.max(0, nextMin - totalExp);
+    return `距离下一级还差 ${remaining} 经验`;
+  }, [totalExp, levelRange]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="loading-spinner w-8 h-8"></div>
+        <span className="ml-3 text-text-muted">加载员工主页...</span>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="glass-card p-6 border border-brand-error/30">
+        <div className="flex items-center gap-3">
+          <div className="text-2xl">❌</div>
+          <div>
+            <h3 className="text-text-primary font-medium">加载失败</h3>
+            <p className="text-text-muted text-sm">{error}</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) return null;
+
+  return (
+    <div className="space-y-8 fade-in">
+      <div className="flex items-center">
+        <button
+          aria-label="返回通讯录"
+          className="group inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-emerald-200 bg-white/70 text-emerald-800 text-sm shadow-sm hover:bg-white hover:shadow transition"
+          onClick={() => (onBackToContacts ? onBackToContacts() : history.back())}
+        >
+          <ArrowLeftOutlined className="text-emerald-600 transition-transform group-hover:-translate-x-0.5" />
+          <span>返回通讯录</span>
+        </button>
+      </div>
+
+
+      {/* Main Content Grid - Left: Profile, Right: Achievements */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        {/* Left Side - Personal Information */}
+        <div className="lg:col-span-1">
+          {/* Profile Card */}
+          <div className="bg-white rounded-xl p-8 text-center shadow-sm border border-gray-200">
+            {/* Avatar */}
+            <div className="relative w-24 h-24 mx-auto mb-4">
+              {/* Pulsing border animation */}
+              <div className="absolute inset-1 rounded-full border border-green-400 animate-ping opacity-60"></div>
+              <div className="absolute inset-0.5 rounded-full border border-green-500 animate-pulse opacity-80"></div>
+              
+              {/* Avatar content */}
+              <div className="avatar-base w-full h-full border-brand-primary/30 relative z-10">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt={user.name} className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 backdrop-blur-sm flex items-center justify-center text-text-primary font-bold text-2xl">
+                    {user.name.slice(0, 1)}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Name and Level */}
+            <div className="flex items-baseline justify-center gap-2 mb-2">
+              <h2 className="text-xl font-bold text-text-primary">
+                {user.name}
+              </h2>
+              <span className="text-sm text-gray-500 font-medium">
+                Lv. {user.level ?? '-'}
+              </span>
+            </div>
+            <p className="text-text-muted text-sm mb-4">
+              {latestSelfDesc ? (
+                <span className="line-clamp-2">{latestSelfDesc.replace(/[#*`]/g, '').substring(0, 50)}...</span>
+              ) : (
+                '海纳百川，有容乃大'
+              )}
+            </p>
+
+            {/* Stats Section */}
+            <div className="space-y-4 mb-6">
+              {/* Experience */}
+              <div className="text-left">
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-xs text-text-muted">经验值</span>
+                  <span className="text-xs text-text-primary">{typeof totalExp === 'number' ? totalExp : 0}</span>
+                </div>
+                <div className="progress-bar h-1">
+                  <div 
+                    className="progress-fill h-1"
+                    style={{ width: `${progress.visiblePercent}%` }}
+                  />
+                </div>
+                <div className="text-xs text-text-muted mt-1">{nextLevelText}</div>
+              </div>
+
+              {/* Likes */}
+              {typeof totalLikesReceived === 'number' && (
+                <div className="bg-gradient-to-r from-pink-50 to-red-50 rounded-lg p-3 border border-pink-100">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 bg-gradient-to-br from-pink-400 to-red-400 rounded-full flex items-center justify-center">
+                        <span className="text-white text-sm">♥</span>
+                      </div>
+                      <div>
+                        <div className="text-sm font-medium text-gray-700">获赞数</div>
+                        <div className="text-xs text-gray-500">累计收到</div>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-xl font-bold text-pink-600">{totalLikesReceived}</div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Action Button */}
+            {me?.userId !== user.id && (
+              <button
+                className={`btn-primary w-full text-sm py-2 ${likedToday ? 'opacity-50 cursor-not-allowed' : ''}`}
+                disabled={likeLoading || likedToday === true}
+                onClick={async () => {
+                  try {
+                    setLikeLoading(true);
+                    await userService.likeColleague(user.id);
+                    setLikedToday(true);
+                    setTotalLikesReceived((prev) =>
+                      typeof prev === "number" ? prev + 1 : 1
+                    );
+                  } catch (e) {
+                    const msg =
+                      e instanceof ApiError
+                        ? errorHandler.getUserFriendlyMessage(e)
+                        : (e as Error).message;
+                    alert(msg);
+                  } finally {
+                    setLikeLoading(false);
+                  }
+                }}
+              >
+                <span className="flex items-center justify-center gap-2">
+                  <span>💖</span>
+                  <span>
+                    {likedToday
+                      ? "今天已点赞"
+                      : likeLoading
+                      ? "点赞中..."
+                      : "为 TA 点赞"}
+                  </span>
+                </span>
+              </button>
+            )}
+
+            {/* Additional Info */}
+            <div className="mt-6 pt-4 border-t border-white/10">
+              <div className="text-xs text-text-muted space-y-1">
+                <div className="flex items-center justify-center gap-1">
+                  <span>📍</span>
+                  <span>成就系统用户</span>
+                </div>
+                <div className="flex items-center justify-center gap-1">
+                  <span>⏰</span>
+                  <span>活跃用户</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Side - Achievements */}
+        <div className="lg:col-span-3">
+          <div className="bg-white rounded-xl p-8 shadow-sm border border-gray-200 h-full">
+            <UserAchievementShowcase userId={user.id} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

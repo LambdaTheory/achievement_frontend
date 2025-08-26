@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { userService, type User } from '../services/users';
-import { achievementService, type Achievement } from '../services/achievements';
-import { notificationsService } from '../services/notifications';
-import { feishuService, type FeishuChatItem } from '../services/feishu';
-import { ApiError, errorHandler } from '../utils/api';
+import { userService, type User } from '../../../services/users';
+import { achievementService, type Achievement } from '../../../services/achievements';
+import { notificationsService } from '../../../services/notifications';
+import { feishuService, type FeishuChatItem } from '../../../services/feishu';
+import { ApiError, errorHandler } from '../../../utils/api';
 
 interface AchievementGrantModalProps {
   isOpen: boolean;
@@ -254,4 +254,4 @@ export default function AchievementGrantModal({ isOpen, onClose, onSuccess, curr
       )}
     </div>
   );
-} 
+}

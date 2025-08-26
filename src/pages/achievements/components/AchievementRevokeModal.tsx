@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { userService, type User } from '../services/users';
-import { achievementService, type Achievement, type UserAchievement } from '../services/achievements';
-import { ApiError, errorHandler } from '../utils/api';
+import { userService, type User } from '../../../services/users';
+import { achievementService, type Achievement, type UserAchievement } from '../../../services/achievements';
+import { ApiError, errorHandler } from '../../../utils/api';
 
 interface AchievementRevokeModalProps {
   isOpen: boolean;
@@ -326,4 +326,4 @@ export default function AchievementRevokeModal({ isOpen, onClose, onSuccess, cur
       </div>
     </div>
   );
-} 
+}

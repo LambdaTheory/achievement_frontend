@@ -128,92 +128,116 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Profile Header */}
-      <div className="profile-header text-white">
-        <div className="relative z-10 flex items-center gap-6">
-          <div className="avatar-base w-24 h-24 border-white/30">
-            {avatarUrl ? (
-              <img src={avatarUrl} alt={me?.name} className="w-full h-full object-cover" />
-            ) : (
-              <div className="w-full h-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-white font-bold text-2xl">
-                {me?.name?.slice(0, 1)}
+      {/* Main Content Grid - Left: Profile, Right: Achievements */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        {/* Left Side - Personal Information */}
+        <div className="lg:col-span-1">
+          {/* Profile Card - Inspired by reference design */}
+          <div className="bg-white rounded-xl p-8 text-center shadow-sm border border-gray-200">
+            {/* Avatar */}
+            <div className="relative w-24 h-24 mx-auto mb-4">
+              {/* Pulsing border animation */}
+              <div className="absolute inset-1 rounded-full border border-green-400 animate-ping opacity-60"></div>
+              <div className="absolute inset-0.5 rounded-full border border-green-500 animate-pulse opacity-80"></div>
+              
+              {/* Avatar content */}
+              <div className="avatar-base w-full h-full border-brand-primary/30 relative z-10">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt={me?.name} className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 backdrop-blur-sm flex items-center justify-center text-text-primary font-bold text-2xl">
+                    {me?.name?.slice(0, 1)}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-          <div className="flex-1">
-            <h2 className="text-3xl font-bold mb-2">{me?.name || '未登录'}</h2>
-            {typeof totalLikesReceived === 'number' && (
-              <div className="flex items-center gap-2 text-white/90">
-                <span className="text-2xl">💖</span>
-                <span className="text-lg font-medium">累计收到 {totalLikesReceived} 个赞</span>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Self Description */}
-        <div className="glass-card p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-xl font-semibold text-text-primary">个人简介</h3>
-            <div className="badge-primary">简介</div>
-          </div>
-          {latestSelfDesc ? (
-            <div className="prose prose-sm max-w-none text-text-secondary">
-              <MarkdownView markdown={latestSelfDesc} />
             </div>
-          ) : (
-            <p className="text-text-muted italic">
-              可在此填写个人简介、擅长、兴趣等信息。
+
+            {/* Name and Level */}
+            <div className="flex items-baseline justify-center gap-2 mb-2">
+              <h2 className="text-xl font-bold text-text-primary">
+                {me?.name || '未登录'}
+              </h2>
+              <span className="text-sm text-gray-500 font-medium">
+                Lv. {me?.level ?? '-'}
+              </span>
+            </div>
+            <p className="text-text-muted text-sm mb-4">
+              {latestSelfDesc ? (
+                <span className="line-clamp-2">{latestSelfDesc.replace(/[#*`]/g, '').substring(0, 50)}...</span>
+              ) : (
+                '海纳百川，有容乃大'
+              )}
             </p>
-          )}
-          <div className="mt-6">
-            <Link to="/self-report/edit">
-              <button className="btn-primary">
-                编辑自述
+
+            {/* Stats Section */}
+            <div className="space-y-4 mb-6">
+
+              {/* Experience */}
+              <div className="text-left">
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-xs text-text-muted">经验值</span>
+                  <span className="text-xs text-text-primary">{typeof totalExp === 'number' ? totalExp : 0}</span>
+                </div>
+                <div className="progress-bar h-1">
+                  <div 
+                    className="progress-fill h-1"
+                    style={{ width: `${progress.visiblePercent}%` }}
+                  />
+                </div>
+                <div className="text-xs text-text-muted mt-1">{nextLevelText}</div>
+              </div>
+
+              {/* Likes */}
+              {typeof totalLikesReceived === 'number' && (
+                <div className="bg-gradient-to-r from-pink-50 to-red-50 rounded-lg p-3 border border-pink-100">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 bg-gradient-to-br from-pink-400 to-red-400 rounded-full flex items-center justify-center">
+                        <span className="text-white text-sm">♥</span>
+                      </div>
+                      <div>
+                        <div className="text-sm font-medium text-gray-700">获赞数</div>
+                        <div className="text-xs text-gray-500">累计收到</div>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-xl font-bold text-pink-600">{totalLikesReceived}</div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Action Button */}
+            <Link to="/self-report/edit" className="block">
+              <button className="btn-primary w-full text-sm py-2">
+                编辑个人资料
               </button>
             </Link>
+
+            {/* Additional Info */}
+            <div className="mt-6 pt-4 border-t border-white/10">
+              <div className="text-xs text-text-muted space-y-1">
+                <div className="flex items-center justify-center gap-1">
+                  <span>📍</span>
+                  <span>成就系统用户</span>
+                </div>
+                <div className="flex items-center justify-center gap-1">
+                  <span>⏰</span>
+                  <span>活跃用户</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Level Progress */}
-        <div className="glass-card p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-xl font-semibold text-text-primary">等级进度</h3>
-            <div className="badge-primary">等级 {me?.level ?? '-'}</div>
-          </div>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-lg font-medium text-text-primary">
-                当前等级
-              </span>
-              <span className="text-sm text-text-muted">{nextLevelText}</span>
-            </div>
-            <div className="progress-bar">
-              <div 
-                className="progress-fill"
-                style={{ width: `${progress.visiblePercent}%` }}
-              />
-            </div>
-            <div className="flex justify-between text-sm text-text-muted">
-              <span>经验值: {typeof totalExp === 'number' ? totalExp : 0}</span>
-              <span>{isFinite(levelRange.max) ? levelRange.max + 1 : '∞'}</span>
-            </div>
-          </div>
-        </div>
-      </div>
+        {/* Right Side - Achievements */}
+        <div className="lg:col-span-3">
+          <div className="bg-white rounded-xl p-8 shadow-sm border border-gray-200 h-full">
 
-      {/* Achievements Section */}
-      <div className="glass-card p-6">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h3 className="text-2xl font-bold gradient-text mb-1">我的成就</h3>
-            <p className="text-text-muted">继续努力，解锁更多成就！</p>
+            <UserAchievementShowcase />
           </div>
         </div>
-        <UserAchievementShowcase />
       </div>
     </div>
   );

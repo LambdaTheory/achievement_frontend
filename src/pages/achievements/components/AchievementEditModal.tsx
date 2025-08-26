@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { achievementService, type Achievement, type RarityOption, type UpdateAchievementRequest } from '../services/achievements';
-import { ApiError, errorHandler } from '../utils/api';
+import { achievementService, type Achievement, type RarityOption, type UpdateAchievementRequest } from '../../../services/achievements';
+import { ApiError, errorHandler } from '../../../utils/api';
 
 interface AchievementEditModalProps {
   isOpen: boolean;
@@ -252,4 +252,4 @@ export default function AchievementEditModal({ isOpen, onClose, achievement, onU
       </div>
     </div>
   );
-} 
+}
