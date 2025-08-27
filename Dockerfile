@@ -23,11 +23,17 @@ ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 # 构建项目
 RUN pnpm build
 
+# 检查构建产物
+RUN ls -la /app/dist
+
 # 生产阶段
 FROM nginx:alpine
 
 # 复制构建产物到nginx目录
 COPY --from=builder /app/dist /usr/share/nginx/html
+
+# 检查复制的文件
+RUN ls -la /usr/share/nginx/html
 
 # 复制nginx配置文件
 COPY nginx.conf /etc/nginx/nginx.conf
