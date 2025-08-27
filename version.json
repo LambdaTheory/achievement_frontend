@@ -1,0 +1,21 @@
+{
+  "version": "1.0.0",
+  "buildDate": "2025-08-27 15:23:20",
+  "buildNumber": 1,
+  "releaseNotes": [
+    {
+      "version": "1.0.0",
+      "date": "2025-08-27 15:23:20",
+      "changes": [
+        "初始版本发布",
+        "实现成就管理系统",
+        "集成通知系统",
+        "用户权限管理"
+      ]
+    }
+  ],
+  "environment": "development",
+  "gitCommit": "",
+  "author": "Achievement Team",
+  "description": "成就管理系统前端应用"
+}

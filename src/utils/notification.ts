@@ -33,7 +33,7 @@ export class NotificationService {
     // 配置全局通知样式
     notification.config({
       placement: 'topRight',
-      duration: 3,
+      duration: 2,
       maxCount: 3,
     });
   }

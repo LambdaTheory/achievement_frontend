@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { achievementService, type Achievement, type PaginatedResult, type RarityOption, type CategoryOption } from '../../services/achievements';
 import { ApiError, errorHandler } from '../../utils/api';
+import { showSuccess, showError } from '../../utils/notification';
 import AchievementGrantModal from './components/AchievementGrantModal';
 import AchievementRevokeModal from './components/AchievementRevokeModal';
 import { authService, type UserInfo } from '../../services/auth';
 import AchievementEditModal from './components/AchievementEditModal';
 import AchievementCreateModal from './components/AchievementCreateModal';
-import { Table, Button, Popconfirm, Input, Select, Space, Tooltip } from 'antd';
+import { Table, Button, Input, Select, Space, Tooltip, Modal } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { 
   PlusOutlined, 
@@ -107,17 +108,26 @@ export default function AchievementsList() {
   };
 
   const onDelete = async (id: number, name: string) => {
-    if (!window.confirm(`确认删除成就「${name}」？此操作不可恢复`)) return;
-    try {
-      await achievementService.remove(id);
-      await fetchData();
-    } catch (err) {
-      if (err instanceof ApiError) {
-        setError(errorHandler.getUserFriendlyMessage(err));
-      } else {
-        setError((err as Error).message);
-      }
-    }
+    Modal.confirm({
+      title: '确认删除成就',
+      content: `确认删除成就「${name}」？此操作不可恢复`,
+      okText: '删除',
+      okType: 'danger',
+      cancelText: '取消',
+      onOk: async () => {
+        try {
+          await achievementService.remove(id);
+          await fetchData();
+          showSuccess('成就删除成功');
+        } catch (err) {
+          if (err instanceof ApiError) {
+            showError(errorHandler.getUserFriendlyMessage(err));
+          } else {
+            showError((err as Error).message);
+          }
+        }
+      },
+    });
   };
 
   useEffect(() => {
@@ -293,28 +303,15 @@ export default function AchievementsList() {
             </Button>
           )}
           {(currentUser?.permissions?.includes('achievement:delete') ?? false) && (
-            <Popconfirm 
-              title={`确认删除「${item.name}」？`} 
-              okText="删除" 
-              okButtonProps={{ 
-                danger: true,
-                style: { borderRadius: '6px' }
-              }} 
-              cancelText="取消"
-              cancelButtonProps={{
-                style: { borderRadius: '6px' }
-              }}
-              onConfirm={() => onDelete(item.id, item.name)}
+            <Button 
+              danger
+              size="small"
+              icon={<DeleteOutlined />}
+              style={{ borderRadius: '6px' }}
+              onClick={() => onDelete(item.id, item.name)}
             >
-              <Button 
-                danger
-                size="small"
-                icon={<DeleteOutlined />}
-                style={{ borderRadius: '6px' }}
-              >
-                删除
-              </Button>
-            </Popconfirm>
+              删除
+            </Button>
           )}
         </Space>
       )

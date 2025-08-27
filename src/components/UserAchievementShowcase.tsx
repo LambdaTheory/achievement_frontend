@@ -276,7 +276,7 @@ export default function UserAchievementShowcase({
           />
         </div>
       ) : showcase.length === 0 ? (
-        <EmptyState />
+        <EmptyState isViewingOthers={!!propUserId && propUserId !== currentUser?.userId} />
       ) : (
         <DisplayModeGrid
           showcaseItems={showcase}
