@@ -4,7 +4,7 @@ import { userService } from '@/services/users';
 import { ApiError, errorHandler, api } from '@/utils/api';
 import UserAchievementShowcase from '@/components/UserAchievementShowcase';
 import { Link } from 'react-router-dom';
-import MarkdownView from '@/components/MarkdownView';
+
 
 export default function Dashboard() {
   const [me, setMe] = useState<UserInfo | null>(null);

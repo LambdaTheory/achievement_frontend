@@ -1,4 +1,3 @@
-import React from 'react';
 import type { Achievement } from '../services/achievements';
 
 interface AchievementDetailModalProps {

@@ -1,9 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Modal, Tabs, Table, Select, Button, Alert, Space, Avatar, Tag, Spin, message } from 'antd';
-import { UserOutlined, TrophyOutlined, DeleteOutlined } from '@ant-design/icons';
-import { userService, type User } from '../../../services/users';
-import { achievementService, type Achievement, type UserAchievement } from '../../../services/achievements';
-import { ApiError, errorHandler } from '../../../utils/api';
+import { useEffect, useMemo, useState } from "react";
+import { Modal, Tabs, Table, Button, Alert, Space, Avatar, Spin } from "antd";
+import {
+  UserOutlined,
+  TrophyOutlined,
+  DeleteOutlined,
+} from "@ant-design/icons";
+import { userService, type User } from "../../../services/users";
+import {
+  achievementService,
+  type Achievement,
+  type UserAchievement,
+} from "../../../services/achievements";
+import { ApiError, errorHandler } from "../../../utils/api";
 
 interface AchievementRevokeModalProps {
   isOpen: boolean;
@@ -12,14 +20,17 @@ interface AchievementRevokeModalProps {
   currentUserPermissions: string[];
 }
 
-const REQUIRE_PERMISSION = 'achievement:revoke';
+const REQUIRE_PERMISSION = "achievement:revoke";
 
-type TabKey = 'byUser' | 'byAchievement';
-type ModeKey = 'by-user' | 'by-achievement';
+type TabKey = "byUser" | "byAchievement";
 
-export default function AchievementRevokeModal({ isOpen, onClose, onSuccess, currentUserPermissions }: AchievementRevokeModalProps) {
-  const [activeTab, setActiveTab] = useState<TabKey>('byUser');
-  const [mode, setMode] = useState<ModeKey>('by-user');
+export default function AchievementRevokeModal({
+  isOpen,
+  onClose,
+  onSuccess,
+  currentUserPermissions,
+}: AchievementRevokeModalProps) {
+  const [activeTab, setActiveTab] = useState<TabKey>("byUser");
 
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -27,23 +38,32 @@ export default function AchievementRevokeModal({ isOpen, onClose, onSuccess, cur
 
   // byUser
   const [users, setUsers] = useState<User[]>([]);
-  const [selectedUserId, setSelectedUserId] = useState<string>('');
-  const [userAchievements, setUserAchievements] = useState<UserAchievement[]>([]);
+  const [selectedUserId, setSelectedUserId] = useState<string>("");
+  const [userAchievements, setUserAchievements] = useState<UserAchievement[]>(
+    []
+  );
 
   // byAchievement
   const [allAchievements, setAllAchievements] = useState<Achievement[]>([]);
-  const [selectedAchievementId, setSelectedAchievementId] = useState<number | null>(null);
-  const [holders, setHolders] = useState<Array<{ userId: string; name: string; avatarUrl?: string | null }>>([]);
+  const [selectedAchievementId, setSelectedAchievementId] = useState<
+    number | null
+  >(null);
+  const [holders, setHolders] = useState<
+    Array<{ userId: string; name: string; avatarUrl?: string | null }>
+  >([]);
   const [selectedHolderIds, setSelectedHolderIds] = useState<string[]>([]);
 
-  const hasPermission = useMemo(() => currentUserPermissions?.includes(REQUIRE_PERMISSION), [currentUserPermissions]);
+  const hasPermission = useMemo(
+    () => currentUserPermissions?.includes(REQUIRE_PERMISSION),
+    [currentUserPermissions]
+  );
 
   useEffect(() => {
     if (!isOpen) return;
     if (!hasPermission) return;
-    setActiveTab('byUser');
+    setActiveTab("byUser");
     void Promise.all([loadUsers(), loadAllAchievements()]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, hasPermission]);
 
   useEffect(() => {
@@ -70,8 +90,9 @@ export default function AchievementRevokeModal({ isOpen, onClose, onSuccess, cur
       const allUsers = await userService.getAllUsers();
       setUsers(allUsers);
     } catch (err) {
-      console.error('Load users error:', err);
-      if (err instanceof ApiError) setError(errorHandler.getUserFriendlyMessage(err));
+      console.error("Load users error:", err);
+      if (err instanceof ApiError)
+        setError(errorHandler.getUserFriendlyMessage(err));
       else setError((err as Error).message);
     } finally {
       setLoading(false);
@@ -83,7 +104,7 @@ export default function AchievementRevokeModal({ isOpen, onClose, onSuccess, cur
       const list = await achievementService.list();
       setAllAchievements(list);
     } catch (err) {
-      console.warn('Load achievements failed:', err);
+      console.warn("Load achievements failed:", err);
     }
   };
 
@@ -92,10 +113,11 @@ export default function AchievementRevokeModal({ isOpen, onClose, onSuccess, cur
       setLoading(true);
       setError(null);
       const list = await achievementService.getUserAchievements(userId);
-      setUserAchievements(list.filter(ua => ua.status === 'active'));
+      setUserAchievements(list.filter((ua) => ua.status === "active"));
     } catch (err) {
-      console.error('Load user achievements error:', err);
-      if (err instanceof ApiError) setError(errorHandler.getUserFriendlyMessage(err));
+      console.error("Load user achievements error:", err);
+      if (err instanceof ApiError)
+        setError(errorHandler.getUserFriendlyMessage(err));
       else setError((err as Error).message);
     } finally {
       setLoading(false);
@@ -106,11 +128,14 @@ export default function AchievementRevokeModal({ isOpen, onClose, onSuccess, cur
     try {
       setLoading(true);
       setError(null);
-      const list = await achievementService.getUsersWithAchievement(achievementId);
+      const list = await achievementService.getUsersWithAchievement(
+        achievementId
+      );
       setHolders(list);
     } catch (err) {
-      console.error('Load holders error:', err);
-      if (err instanceof ApiError) setError(errorHandler.getUserFriendlyMessage(err));
+      console.error("Load holders error:", err);
+      if (err instanceof ApiError)
+        setError(errorHandler.getUserFriendlyMessage(err));
       else setError((err as Error).message);
     } finally {
       setLoading(false);
@@ -119,49 +144,59 @@ export default function AchievementRevokeModal({ isOpen, onClose, onSuccess, cur
 
   const revokeAchievement = async (achievement: Achievement) => {
     if (!selectedUserId) {
-      setError('请先选择用户');
+      setError("请先选择用户");
       return;
     }
     try {
       setSubmitting(true);
       setError(null);
-      const resp = await achievementService.revoke(achievement.id, [selectedUserId]);
-      const failed = resp.results.filter(r => !r.success);
+      const resp = await achievementService.revoke(achievement.id, [
+        selectedUserId,
+      ]);
+      const failed = resp.results.filter((r) => !r.success);
       if (failed.length > 0) {
-        setError(`收回失败：${failed.map(f => `${f.userId}:${f.reason || '失败'}`).join(', ')}`);
+        setError(
+          `收回失败：${failed
+            .map((f) => `${f.userId}:${f.reason || "失败"}`)
+            .join(", ")}`
+        );
       } else {
         await loadUserAchievements(selectedUserId);
         onSuccess();
       }
     } catch (err) {
-      console.error('Revoke achievement error:', err);
-      if (err instanceof ApiError) setError(errorHandler.getUserFriendlyMessage(err));
+      console.error("Revoke achievement error:", err);
+      if (err instanceof ApiError)
+        setError(errorHandler.getUserFriendlyMessage(err));
       else setError((err as Error).message);
     } finally {
       setSubmitting(false);
     }
   };
 
-  const toggleHolder = (userId: string) => {
-    setSelectedHolderIds(prev => prev.includes(userId) ? prev.filter(id => id !== userId) : [...prev, userId]);
-  };
-
   const batchRevokeByAchievement = async () => {
     if (!selectedAchievementId) {
-      setError('请先选择成就');
+      setError("请先选择成就");
       return;
     }
     if (selectedHolderIds.length === 0) {
-      setError('请至少选择一个用户');
+      setError("请至少选择一个用户");
       return;
     }
     try {
       setSubmitting(true);
       setError(null);
-      const resp = await achievementService.revoke(selectedAchievementId, selectedHolderIds);
-      const failed = resp.results.filter(r => !r.success);
+      const resp = await achievementService.revoke(
+        selectedAchievementId,
+        selectedHolderIds
+      );
+      const failed = resp.results.filter((r) => !r.success);
       if (failed.length > 0) {
-        setError(`部分失败：${failed.map(f => `${f.userId}:${f.reason || '失败'}`).join(', ')}`);
+        setError(
+          `部分失败：${failed
+            .map((f) => `${f.userId}:${f.reason || "失败"}`)
+            .join(", ")}`
+        );
       } else {
         // 刷新持有者
         await loadHolders(selectedAchievementId);
@@ -169,8 +204,9 @@ export default function AchievementRevokeModal({ isOpen, onClose, onSuccess, cur
         onSuccess();
       }
     } catch (err) {
-      console.error('Batch revoke error:', err);
-      if (err instanceof ApiError) setError(errorHandler.getUserFriendlyMessage(err));
+      console.error("Batch revoke error:", err);
+      if (err instanceof ApiError)
+        setError(errorHandler.getUserFriendlyMessage(err));
       else setError((err as Error).message);
     } finally {
       setSubmitting(false);
@@ -188,30 +224,26 @@ export default function AchievementRevokeModal({ isOpen, onClose, onSuccess, cur
         footer={[
           <Button key="close" onClick={onClose}>
             关闭
-          </Button>
+          </Button>,
         ]}
         width={400}
       >
-        <Alert
-          message="您缺少收回成就的权限"
-          type="warning"
-          showIcon
-        />
+        <Alert message="您缺少收回成就的权限" type="warning" showIcon />
       </Modal>
     );
   }
 
   const userColumns = [
     {
-      title: '用户',
-      dataIndex: 'name',
-      key: 'name',
+      title: "用户",
+      dataIndex: "name",
+      key: "name",
       render: (text: string, record: User) => (
         <Space>
           <Avatar src={record.avatar} icon={<UserOutlined />} />
           <div>
             <div style={{ fontWeight: 500 }}>{text}</div>
-            <div style={{ fontSize: '12px', color: '#666' }}>{record.id}</div>
+            <div style={{ fontSize: "12px", color: "#666" }}>{record.id}</div>
           </div>
         </Space>
       ),
@@ -220,16 +252,22 @@ export default function AchievementRevokeModal({ isOpen, onClose, onSuccess, cur
 
   const achievementColumns = [
     {
-      title: '成就',
-      dataIndex: 'name',
-      key: 'name',
+      title: "成就",
+      dataIndex: "name",
+      key: "name",
       render: (text: string, record: Achievement) => (
         <Space>
-          <Avatar src={record.iconUrl} icon={<TrophyOutlined />} shape="square" />
+          <Avatar
+            src={record.iconUrl}
+            icon={<TrophyOutlined />}
+            shape="square"
+          />
           <div>
             <div style={{ fontWeight: 500 }}>{text}</div>
             {record.description && (
-              <div style={{ fontSize: '12px', color: '#666' }}>{record.description}</div>
+              <div style={{ fontSize: "12px", color: "#666" }}>
+                {record.description}
+              </div>
             )}
           </div>
         </Space>
@@ -239,24 +277,28 @@ export default function AchievementRevokeModal({ isOpen, onClose, onSuccess, cur
 
   const userAchievementColumns = [
     {
-      title: '成就',
-      dataIndex: ['achievement', 'name'],
-      key: 'achievement',
+      title: "成就",
+      dataIndex: ["achievement", "name"],
+      key: "achievement",
       render: (_: any, record: UserAchievement) => (
         <Space>
-          <Avatar src={record.achievement.iconUrl} icon={<TrophyOutlined />} shape="square" />
+          <Avatar
+            src={record.achievement.iconUrl}
+            icon={<TrophyOutlined />}
+            shape="square"
+          />
           <div>
             <div style={{ fontWeight: 500 }}>{record.achievement.name}</div>
-            <div style={{ fontSize: '12px', color: '#666' }}>
-               获得时间: {new Date(record.grantTime).toLocaleDateString()}
-             </div>
+            <div style={{ fontSize: "12px", color: "#666" }}>
+              获得时间: {new Date(record.grantTime).toLocaleDateString()}
+            </div>
           </div>
         </Space>
       ),
     },
     {
-      title: '操作',
-      key: 'action',
+      title: "操作",
+      key: "action",
       width: 80,
       render: (_: any, record: UserAchievement) => (
         <Button
@@ -264,8 +306,8 @@ export default function AchievementRevokeModal({ isOpen, onClose, onSuccess, cur
           danger
           size="small"
           disabled={submitting}
-           onClick={() => revokeAchievement(record.achievement)}
-           loading={submitting}
+          onClick={() => revokeAchievement(record.achievement)}
+          loading={submitting}
         >
           收回
         </Button>
@@ -275,53 +317,71 @@ export default function AchievementRevokeModal({ isOpen, onClose, onSuccess, cur
 
   const holderColumns = [
     {
-      title: '用户',
-      dataIndex: 'name',
-      key: 'name',
+      title: "用户",
+      dataIndex: "name",
+      key: "name",
       render: (text: string, record: any) => (
         <Space>
           <Avatar src={record.avatarUrl} icon={<UserOutlined />} />
           <div>
             <div style={{ fontWeight: 500 }}>{text}</div>
-            <div style={{ fontSize: '12px', color: '#666' }}>{record.userId}</div>
+            <div style={{ fontSize: "12px", color: "#666" }}>
+              {record.userId}
+            </div>
           </div>
         </Space>
       ),
     },
     {
-      title: '操作',
-      key: 'action',
+      title: "操作",
+      key: "action",
       width: 80,
-      render: (_: any, record: any) => (
-         <Button
-           type="primary"
-           danger
-           size="small"
-           disabled={submitting}
-           onClick={() => {
-             const achievement = allAchievements.find(a => a.id === selectedAchievementId);
-             if (achievement) {
-               revokeAchievement(achievement);
-             }
-           }}
-           loading={submitting}
-         >
-           收回
-         </Button>
-       ),
+      render: (_: any) => (
+        <Button
+          type="primary"
+          danger
+          size="small"
+          disabled={submitting}
+          onClick={() => {
+            const achievement = allAchievements.find(
+              (a) => a.id === selectedAchievementId
+            );
+            if (achievement) {
+              revokeAchievement(achievement);
+            }
+          }}
+          loading={submitting}
+        >
+          收回
+        </Button>
+      ),
     },
   ];
 
   const tabItems = [
     {
-      key: 'byUser',
-      label: '按用户收回',
+      key: "byUser",
+      label: "按用户收回",
       children: (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', height: '500px' }}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            gap: "24px",
+            height: "500px",
+          }}
+        >
           <div>
             <h4 style={{ marginBottom: 16, fontWeight: 500 }}>选择用户</h4>
             {loading ? (
-              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  height: "100%",
+                }}
+              >
                 <Spin size="large" />
               </div>
             ) : (
@@ -335,8 +395,9 @@ export default function AchievementRevokeModal({ isOpen, onClose, onSuccess, cur
                 onRow={(record) => ({
                   onClick: () => setSelectedUserId(record.id),
                   style: {
-                    cursor: 'pointer',
-                    backgroundColor: selectedUserId === record.id ? '#e6f7ff' : undefined,
+                    cursor: "pointer",
+                    backgroundColor:
+                      selectedUserId === record.id ? "#e6f7ff" : undefined,
                   },
                 })}
               />
@@ -345,15 +406,31 @@ export default function AchievementRevokeModal({ isOpen, onClose, onSuccess, cur
 
           <div>
             <h4 style={{ marginBottom: 16, fontWeight: 500 }}>
-              用户成就 {selectedUserId && userAchievements.length > 0 && `(${userAchievements.length}个)`}
+              用户成就{" "}
+              {selectedUserId &&
+                userAchievements.length > 0 &&
+                `(${userAchievements.length}个)`}
             </h4>
             {selectedUserId ? (
               loading ? (
-                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "center",
+                    alignItems: "center",
+                    height: "100%",
+                  }}
+                >
                   <Spin size="large" />
                 </div>
               ) : userAchievements.length === 0 ? (
-                <div style={{ textAlign: 'center', color: '#666', padding: '40px 0' }}>
+                <div
+                  style={{
+                    textAlign: "center",
+                    color: "#666",
+                    padding: "40px 0",
+                  }}
+                >
                   该用户暂无成就
                 </div>
               ) : (
@@ -367,7 +444,13 @@ export default function AchievementRevokeModal({ isOpen, onClose, onSuccess, cur
                 />
               )
             ) : (
-              <div style={{ textAlign: 'center', color: '#666', padding: '40px 0' }}>
+              <div
+                style={{
+                  textAlign: "center",
+                  color: "#666",
+                  padding: "40px 0",
+                }}
+              >
                 请先选择用户
               </div>
             )}
@@ -376,14 +459,28 @@ export default function AchievementRevokeModal({ isOpen, onClose, onSuccess, cur
       ),
     },
     {
-      key: 'byAchievement',
-      label: '按成就收回',
+      key: "byAchievement",
+      label: "按成就收回",
       children: (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', height: '500px' }}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            gap: "24px",
+            height: "500px",
+          }}
+        >
           <div>
             <h4 style={{ marginBottom: 16, fontWeight: 500 }}>选择成就</h4>
             {loading ? (
-              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  height: "100%",
+                }}
+              >
                 <Spin size="large" />
               </div>
             ) : (
@@ -397,8 +494,11 @@ export default function AchievementRevokeModal({ isOpen, onClose, onSuccess, cur
                 onRow={(record) => ({
                   onClick: () => setSelectedAchievementId(record.id),
                   style: {
-                    cursor: 'pointer',
-                    backgroundColor: selectedAchievementId === record.id ? '#e6f7ff' : undefined,
+                    cursor: "pointer",
+                    backgroundColor:
+                      selectedAchievementId === record.id
+                        ? "#e6f7ff"
+                        : undefined,
                   },
                 })}
               />
@@ -406,22 +506,31 @@ export default function AchievementRevokeModal({ isOpen, onClose, onSuccess, cur
           </div>
 
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: 16,
+              }}
+            >
               <h4 style={{ margin: 0, fontWeight: 500 }}>
-                成就持有者 {selectedAchievementId && holders.length > 0 && `(${holders.length}人)`}
+                成就持有者{" "}
+                {selectedAchievementId &&
+                  holders.length > 0 &&
+                  `(${holders.length}人)`}
               </h4>
               {selectedAchievementId && holders.length > 0 && (
                 <Space>
                   <Button
                     size="small"
-                    onClick={() => setSelectedHolderIds(holders.map(h => h.userId))}
+                    onClick={() =>
+                      setSelectedHolderIds(holders.map((h) => h.userId))
+                    }
                   >
                     全选
                   </Button>
-                  <Button
-                    size="small"
-                    onClick={() => setSelectedHolderIds([])}
-                  >
+                  <Button size="small" onClick={() => setSelectedHolderIds([])}>
                     清空
                   </Button>
                   {selectedHolderIds.length > 0 && (
@@ -441,11 +550,24 @@ export default function AchievementRevokeModal({ isOpen, onClose, onSuccess, cur
             </div>
             {selectedAchievementId ? (
               loading ? (
-                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "center",
+                    alignItems: "center",
+                    height: "100%",
+                  }}
+                >
                   <Spin size="large" />
                 </div>
               ) : holders.length === 0 ? (
-                <div style={{ textAlign: 'center', color: '#666', padding: '40px 0' }}>
+                <div
+                  style={{
+                    textAlign: "center",
+                    color: "#666",
+                    padding: "40px 0",
+                  }}
+                >
                   该成就暂无持有者
                 </div>
               ) : (
@@ -458,13 +580,20 @@ export default function AchievementRevokeModal({ isOpen, onClose, onSuccess, cur
                   size="small"
                   rowSelection={{
                     selectedRowKeys: selectedHolderIds,
-                    onChange: (selectedKeys) => setSelectedHolderIds(selectedKeys as string[]),
+                    onChange: (selectedKeys) =>
+                      setSelectedHolderIds(selectedKeys as string[]),
                     preserveSelectedRowKeys: true,
                   }}
                 />
               )
             ) : (
-              <div style={{ textAlign: 'center', color: '#666', padding: '40px 0' }}>
+              <div
+                style={{
+                  textAlign: "center",
+                  color: "#666",
+                  padding: "40px 0",
+                }}
+              >
                 请先选择成就
               </div>
             )}
@@ -476,17 +605,22 @@ export default function AchievementRevokeModal({ isOpen, onClose, onSuccess, cur
 
   return (
     <Modal
-      title={<Space><DeleteOutlined />收回成就</Space>}
+      title={
+        <Space>
+          <DeleteOutlined />
+          收回成就
+        </Space>
+      }
       open={isOpen}
       onCancel={onClose}
       footer={[
         <Button key="close" onClick={onClose}>
           关闭
-        </Button>
+        </Button>,
       ]}
       width={1200}
       styles={{
-        body: { padding: '24px' }
+        body: { padding: "24px" },
       }}
     >
       {error && (

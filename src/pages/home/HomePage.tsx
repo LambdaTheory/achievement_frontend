@@ -14,10 +14,8 @@ import {
 import {
   TrophyOutlined,
   StarOutlined,
-  HeartOutlined,
   CalendarOutlined,
   LikeOutlined,
-  MessageOutlined,
 } from "@ant-design/icons";
 import { achievementService, type Achievement } from "@/services/achievements";
 import { authService, type UserInfo } from "@/services/auth";

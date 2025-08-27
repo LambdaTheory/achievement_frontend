@@ -24,7 +24,7 @@ export default function EditModeGrid({
     <>
       {/* Enhanced Achievement Grid for Editing */}
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6">
-        {showcaseOwnedOnly.map(({ achievement, owned }, index) => {
+        {showcaseOwnedOnly.map(({ achievement }) => {
           const isSelected = selectedIds.includes(achievement.id);
           const selectionOrder = selectedIds.indexOf(achievement.id) + 1;
 

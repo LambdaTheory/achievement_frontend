@@ -1,11 +1,27 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Modal, Table, Card, Button, Alert, Space, Avatar, Tag, Radio, Spin, message, Tabs } from 'antd';
-import { UserOutlined, TrophyOutlined, SendOutlined } from '@ant-design/icons';
-import { userService, type User } from '../../../services/users';
-import { achievementService, type Achievement } from '../../../services/achievements';
-import { notificationsService } from '../../../services/notifications';
-import { feishuService, type FeishuChatItem } from '../../../services/feishu';
-import { ApiError, errorHandler } from '../../../utils/api';
+import { useEffect, useMemo, useState } from "react";
+import {
+  Modal,
+  Table,
+  Card,
+  Button,
+  Alert,
+  Space,
+  Avatar,
+  Tag,
+  Radio,
+  Spin,
+  message,
+  Tabs,
+} from "antd";
+import { UserOutlined, TrophyOutlined, SendOutlined } from "@ant-design/icons";
+import { userService, type User } from "../../../services/users";
+import {
+  achievementService,
+  type Achievement,
+} from "../../../services/achievements";
+import { notificationsService } from "../../../services/notifications";
+import { feishuService, type FeishuChatItem } from "../../../services/feishu";
+import { ApiError, errorHandler } from "../../../utils/api";
 
 interface AchievementGrantModalProps {
   isOpen: boolean;
@@ -14,9 +30,14 @@ interface AchievementGrantModalProps {
   currentUserPermissions: string[];
 }
 
-const REQUIRE_PERMISSION = 'achievement:grant';
+const REQUIRE_PERMISSION = "achievement:grant";
 
-export default function AchievementGrantModal({ isOpen, onClose, onSuccess, currentUserPermissions }: AchievementGrantModalProps) {
+export default function AchievementGrantModal({
+  isOpen,
+  onClose,
+  onSuccess,
+  currentUserPermissions,
+}: AchievementGrantModalProps) {
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [notifying, setNotifying] = useState(false);
@@ -29,17 +50,22 @@ export default function AchievementGrantModal({ isOpen, onClose, onSuccess, curr
   const [chatPickerOpen, setChatPickerOpen] = useState(false);
   const [chatLoading, setChatLoading] = useState(false);
   const [chats, setChats] = useState<FeishuChatItem[]>([]);
-  const [selectedChatId, setSelectedChatId] = useState<string>('');
-  const [grantedAchievementId, setGrantedAchievementId] = useState<number | null>(null);
-  const [activeTab, setActiveTab] = useState<string>('all');
+  const [selectedChatId, setSelectedChatId] = useState<string>("");
+  const [grantedAchievementId, setGrantedAchievementId] = useState<
+    number | null
+  >(null);
+  const [activeTab, setActiveTab] = useState<string>("all");
 
-  const hasPermission = useMemo(() => currentUserPermissions?.includes(REQUIRE_PERMISSION), [currentUserPermissions]);
+  const hasPermission = useMemo(
+    () => currentUserPermissions?.includes(REQUIRE_PERMISSION),
+    [currentUserPermissions]
+  );
 
   useEffect(() => {
     if (!isOpen) return;
     if (!hasPermission) return;
     void loadData();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, hasPermission]);
 
   const loadData = async () => {
@@ -48,35 +74,39 @@ export default function AchievementGrantModal({ isOpen, onClose, onSuccess, curr
       setError(null);
       const [allUsers, allAchievements] = await Promise.all([
         userService.getAllUsers(),
-        achievementService.list()
+        achievementService.list(),
       ]);
       setUsers(allUsers);
       setAchievements(allAchievements);
     } catch (err) {
-      console.error('Load grant modal data error:', err);
-      if (err instanceof ApiError) setError(errorHandler.getUserFriendlyMessage(err));
+      console.error("Load grant modal data error:", err);
+      if (err instanceof ApiError)
+        setError(errorHandler.getUserFriendlyMessage(err));
       else setError((err as Error).message);
     } finally {
       setLoading(false);
     }
   };
 
-  const toggleUser = (userId: string) => {
-    setSelectedUserIds(prev => prev.includes(userId) ? prev.filter(id => id !== userId) : [...prev, userId]);
-  };
-
   const grantToUsers = async (achievementId: number) => {
     try {
       if (selectedUserIds.length === 0) {
-        setError('请先选择要授予的用户');
+        setError("请先选择要授予的用户");
         return;
       }
       setSubmitting(true);
       setError(null);
-      const res = await achievementService.grant(achievementId, selectedUserIds);
-      const failed = res.results.filter(r => !r.success);
+      const res = await achievementService.grant(
+        achievementId,
+        selectedUserIds
+      );
+      const failed = res.results.filter((r) => !r.success);
       if (failed.length > 0) {
-        setError(`部分失败：${failed.map(f => `${f.userId}:${f.reason || '失败'}`).join(', ')}`);
+        setError(
+          `部分失败：${failed
+            .map((f) => `${f.userId}:${f.reason || "失败"}`)
+            .join(", ")}`
+        );
       } else {
         // 发放成功 → 打开群组选择器
         setGrantedAchievementId(achievementId);
@@ -84,18 +114,22 @@ export default function AchievementGrantModal({ isOpen, onClose, onSuccess, curr
         // 预加载群列表
         try {
           setChatLoading(true);
-          const chatRes = await feishuService.listChats({ page_size: 20, sort_type: 'ByCreateTimeAsc' });
+          const chatRes = await feishuService.listChats({
+            page_size: 20,
+            sort_type: "ByCreateTimeAsc",
+          });
           setChats(chatRes?.data?.items || []);
         } catch (e) {
-          console.warn('加载群聊失败：', e);
+          console.warn("加载群聊失败：", e);
           setChats([]);
         } finally {
           setChatLoading(false);
         }
       }
     } catch (err) {
-      console.error('Grant achievement error:', err);
-      if (err instanceof ApiError) setError(errorHandler.getUserFriendlyMessage(err));
+      console.error("Grant achievement error:", err);
+      if (err instanceof ApiError)
+        setError(errorHandler.getUserFriendlyMessage(err));
       else setError((err as Error).message);
     } finally {
       setSubmitting(false);
@@ -113,30 +147,26 @@ export default function AchievementGrantModal({ isOpen, onClose, onSuccess, curr
         footer={[
           <Button key="close" onClick={onClose}>
             关闭
-          </Button>
+          </Button>,
         ]}
         width={400}
       >
-        <Alert
-          message="您缺少发放成就的权限"
-          type="warning"
-          showIcon
-        />
+        <Alert message="您缺少发放成就的权限" type="warning" showIcon />
       </Modal>
     );
   }
 
   const userColumns = [
     {
-      title: '用户',
-      dataIndex: 'name',
-      key: 'name',
+      title: "用户",
+      dataIndex: "name",
+      key: "name",
       render: (text: string, record: User) => (
         <Space>
           <Avatar src={record.avatar} icon={<UserOutlined />} />
           <div>
             <div style={{ fontWeight: 500 }}>{text}</div>
-            <div style={{ fontSize: '12px', color: '#666' }}>{record.id}</div>
+            <div style={{ fontSize: "12px", color: "#666" }}>{record.id}</div>
           </div>
         </Space>
       ),
@@ -146,21 +176,21 @@ export default function AchievementGrantModal({ isOpen, onClose, onSuccess, curr
   // 稀有度颜色映射
   const getRarityColor = (rarity: string) => {
     const colorMap: Record<string, string> = {
-      'common': '#52c41a',
-      'epic': '#722ed1',
-      'rare': '#1890ff',
-      'legendary': '#fa8c16'
+      common: "#52c41a",
+      epic: "#722ed1",
+      rare: "#1890ff",
+      legendary: "#fa8c16",
     };
-    return colorMap[rarity?.toLowerCase()] || '#1890ff';
+    return colorMap[rarity?.toLowerCase()] || "#1890ff";
   };
 
   // 稀有度中文映射
   const getRarityText = (rarity: string) => {
     const textMap: Record<string, string> = {
-      'common': '普通',
-      'epic': '史诗',
-      'rare': '稀有',
-      'legendary': '传说'
+      common: "普通",
+      epic: "史诗",
+      rare: "稀有",
+      legendary: "传说",
     };
     return textMap[rarity?.toLowerCase()] || rarity;
   };
@@ -172,66 +202,68 @@ export default function AchievementGrantModal({ isOpen, onClose, onSuccess, curr
       common: [],
       rare: [],
       epic: [],
-      legendary: []
+      legendary: [],
     };
-    
-    achievements.forEach(achievement => {
-      const rarity = achievement.rarity?.toLowerCase() || 'common';
+
+    achievements.forEach((achievement) => {
+      const rarity = achievement.rarity?.toLowerCase() || "common";
       if (groups[rarity]) {
         groups[rarity].push(achievement);
       } else {
         groups.common.push(achievement);
       }
     });
-    
+
     return groups;
   }, [achievements]);
 
   // Tab配置
   const tabItems = [
     {
-      key: 'all',
+      key: "all",
       label: `全部 (${groupedAchievements.all.length})`,
-      children: null
+      children: null,
     },
     {
-      key: 'legendary',
+      key: "legendary",
       label: `传说 (${groupedAchievements.legendary.length})`,
-      children: null
+      children: null,
     },
     {
-      key: 'epic',
+      key: "epic",
       label: `史诗 (${groupedAchievements.epic.length})`,
-      children: null
+      children: null,
     },
     {
-      key: 'rare',
+      key: "rare",
       label: `稀有 (${groupedAchievements.rare.length})`,
-      children: null
+      children: null,
     },
     {
-      key: 'common',
+      key: "common",
       label: `普通 (${groupedAchievements.common.length})`,
-      children: null
-    }
+      children: null,
+    },
   ];
-
-  // 当前显示的成就列表
-  const currentAchievements = groupedAchievements[activeTab] || [];
 
   return (
     <Modal
-      title={<Space><TrophyOutlined />发放成就</Space>}
+      title={
+        <Space>
+          <TrophyOutlined />
+          发放成就
+        </Space>
+      }
       open={isOpen}
       onCancel={onClose}
       footer={[
         <Button key="close" onClick={onClose}>
           关闭
-        </Button>
+        </Button>,
       ]}
       width={1200}
       styles={{
-        body: { padding: '24px' }
+        body: { padding: "24px" },
       }}
     >
       {error && (
@@ -245,14 +277,28 @@ export default function AchievementGrantModal({ isOpen, onClose, onSuccess, curr
         />
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', height: '600px' }}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "1fr 1fr",
+          gap: "24px",
+          height: "600px",
+        }}
+      >
         <Card
           title={`选择用户 (已选择 ${selectedUserIds.length} 人)`}
           size="small"
-          styles={{ body: { padding: 0, height: '520px', overflow: 'hidden' } }}
+          styles={{ body: { padding: 0, height: "520px", overflow: "hidden" } }}
         >
           {loading ? (
-            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                height: "100%",
+              }}
+            >
               <Spin size="large" />
             </div>
           ) : (
@@ -265,7 +311,8 @@ export default function AchievementGrantModal({ isOpen, onClose, onSuccess, curr
               size="small"
               rowSelection={{
                 selectedRowKeys: selectedUserIds,
-                onChange: (selectedKeys) => setSelectedUserIds(selectedKeys as string[]),
+                onChange: (selectedKeys) =>
+                  setSelectedUserIds(selectedKeys as string[]),
                 preserveSelectedRowKeys: true,
               }}
             />
@@ -275,79 +322,113 @@ export default function AchievementGrantModal({ isOpen, onClose, onSuccess, curr
         <Card
           title="选择成就并发放"
           size="small"
-          styles={{ body: { padding: 0, height: '520px', overflow: 'hidden' } }}
+          styles={{ body: { padding: 0, height: "520px", overflow: "hidden" } }}
         >
           {loading ? (
-            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                height: "100%",
+              }}
+            >
               <Spin size="large" />
             </div>
           ) : (
             <Tabs
               activeKey={activeTab}
               onChange={setActiveTab}
-              items={tabItems.map(tab => ({
+              items={tabItems.map((tab) => ({
                 ...tab,
                 children: (
-                  <div style={{ height: '440px', overflowY: 'auto', paddingRight: '8px', paddingLeft: '16px', paddingTop: '16px', paddingBottom: '16px' }}>
-                    <div style={{ 
-                      display: 'grid', 
-                      gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', 
-                      gap: '16px'
-                    }}>
+                  <div
+                    style={{
+                      height: "440px",
+                      overflowY: "auto",
+                      paddingRight: "8px",
+                      paddingLeft: "16px",
+                      paddingTop: "16px",
+                      paddingBottom: "16px",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns:
+                          "repeat(auto-fill, minmax(280px, 1fr))",
+                        gap: "16px",
+                      }}
+                    >
                       {groupedAchievements[tab.key]?.map((achievement) => (
                         <Card
                           key={achievement.id}
                           size="small"
                           hoverable
                           style={{
-                            borderRadius: '12px',
-                            border: '1px solid #f0f0f0',
-                            transition: 'all 0.3s ease',
-                            cursor: 'default'
+                            borderRadius: "12px",
+                            border: "1px solid #f0f0f0",
+                            transition: "all 0.3s ease",
+                            cursor: "default",
                           }}
                           styles={{
-                            body: { padding: '16px' }
+                            body: { padding: "16px" },
                           }}
                           onMouseEnter={(e) => {
-                            e.currentTarget.style.borderColor = '#1890ff';
-                            e.currentTarget.style.boxShadow = '0 4px 12px rgba(24, 144, 255, 0.15)';
+                            e.currentTarget.style.borderColor = "#1890ff";
+                            e.currentTarget.style.boxShadow =
+                              "0 4px 12px rgba(24, 144, 255, 0.15)";
                           }}
                           onMouseLeave={(e) => {
-                            e.currentTarget.style.borderColor = '#f0f0f0';
-                            e.currentTarget.style.boxShadow = 'none';
+                            e.currentTarget.style.borderColor = "#f0f0f0";
+                            e.currentTarget.style.boxShadow = "none";
                           }}
                         >
-                          <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+                          <div
+                            style={{
+                              display: "flex",
+                              flexDirection: "column",
+                              height: "100%",
+                            }}
+                          >
                             {/* 成就图标和标题 */}
-                            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '12px' }}>
-                              <Avatar 
-                                src={achievement.iconUrl} 
-                                icon={<TrophyOutlined />} 
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                marginBottom: "12px",
+                              }}
+                            >
+                              <Avatar
+                                src={achievement.iconUrl}
+                                icon={<TrophyOutlined />}
                                 size={48}
                                 shape="square"
-                                style={{ 
-                                  borderRadius: '8px',
-                                  border: '2px solid #f0f0f0'
+                                style={{
+                                  borderRadius: "8px",
+                                  border: "2px solid #f0f0f0",
                                 }}
                               />
-                              <div style={{ marginLeft: '12px', flex: 1 }}>
-                                <div style={{ 
-                                  fontWeight: 600, 
-                                  fontSize: '16px', 
-                                  color: '#262626',
-                                  marginBottom: '4px',
-                                  lineHeight: '1.2'
-                                }}>
+                              <div style={{ marginLeft: "12px", flex: 1 }}>
+                                <div
+                                  style={{
+                                    fontWeight: 600,
+                                    fontSize: "16px",
+                                    color: "#262626",
+                                    marginBottom: "4px",
+                                    lineHeight: "1.2",
+                                  }}
+                                >
                                   {achievement.name}
                                 </div>
                                 {achievement.rarity && (
-                                  <Tag 
+                                  <Tag
                                     color={getRarityColor(achievement.rarity)}
-                                    style={{ 
+                                    style={{
                                       margin: 0,
-                                      borderRadius: '6px',
-                                      fontSize: '12px',
-                                      fontWeight: 500
+                                      borderRadius: "6px",
+                                      fontSize: "12px",
+                                      fontWeight: 500,
                                     }}
                                   >
                                     {getRarityText(achievement.rarity)}
@@ -355,67 +436,85 @@ export default function AchievementGrantModal({ isOpen, onClose, onSuccess, curr
                                 )}
                               </div>
                             </div>
-                            
+
                             {/* 成就描述 */}
                             {achievement.description && (
-                              <div style={{ 
-                                fontSize: '14px', 
-                                color: '#8c8c8c',
-                                lineHeight: '1.4',
-                                marginBottom: '16px',
-                                flex: 1,
-                                display: '-webkit-box',
-                                WebkitLineClamp: 2,
-                                WebkitBoxOrient: 'vertical',
-                                overflow: 'hidden'
-                              }}>
+                              <div
+                                style={{
+                                  fontSize: "14px",
+                                  color: "#8c8c8c",
+                                  lineHeight: "1.4",
+                                  marginBottom: "16px",
+                                  flex: 1,
+                                  display: "-webkit-box",
+                                  WebkitLineClamp: 2,
+                                  WebkitBoxOrient: "vertical",
+                                  overflow: "hidden",
+                                }}
+                              >
                                 {achievement.description}
                               </div>
                             )}
-                            
+
                             {/* 发放按钮 */}
                             <Button
                               type="primary"
                               block
-                              disabled={submitting || selectedUserIds.length === 0}
+                              disabled={
+                                submitting || selectedUserIds.length === 0
+                              }
                               onClick={() => grantToUsers(achievement.id)}
                               loading={submitting}
                               style={{
-                                borderRadius: '8px',
-                                height: '36px',
+                                borderRadius: "8px",
+                                height: "36px",
                                 fontWeight: 500,
-                                background: selectedUserIds.length === 0 ? undefined : 'linear-gradient(135deg, #1890ff 0%, #096dd9 100%)',
-                                border: 'none'
+                                background:
+                                  selectedUserIds.length === 0
+                                    ? undefined
+                                    : "linear-gradient(135deg, #1890ff 0%, #096dd9 100%)",
+                                border: "none",
                               }}
                               icon={<TrophyOutlined />}
                             >
-                              {selectedUserIds.length === 0 ? '请先选择用户' : `发放给 ${selectedUserIds.length} 人`}
+                              {selectedUserIds.length === 0
+                                ? "请先选择用户"
+                                : `发放给 ${selectedUserIds.length} 人`}
                             </Button>
                           </div>
                         </Card>
                       )) || []}
                     </div>
-                    
-                    {(!groupedAchievements[tab.key] || groupedAchievements[tab.key].length === 0) && (
-                      <div style={{ 
-                        textAlign: 'center', 
-                        color: '#8c8c8c', 
-                        padding: '60px 20px',
-                        fontSize: '16px'
-                      }}>
-                        <TrophyOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
+
+                    {(!groupedAchievements[tab.key] ||
+                      groupedAchievements[tab.key].length === 0) && (
+                      <div
+                        style={{
+                          textAlign: "center",
+                          color: "#8c8c8c",
+                          padding: "60px 20px",
+                          fontSize: "16px",
+                        }}
+                      >
+                        <TrophyOutlined
+                          style={{
+                            fontSize: "48px",
+                            color: "#d9d9d9",
+                            marginBottom: "16px",
+                          }}
+                        />
                         <div>该分类下暂无成就</div>
                       </div>
                     )}
                   </div>
-                )
+                ),
               }))}
-              style={{ height: '100%' }}
-              tabBarStyle={{ 
-                margin: 0, 
-                paddingLeft: '16px', 
-                paddingRight: '16px',
-                borderBottom: '1px solid #f0f0f0'
+              style={{ height: "100%" }}
+              tabBarStyle={{
+                margin: 0,
+                paddingLeft: "16px",
+                paddingRight: "16px",
+                borderBottom: "1px solid #f0f0f0",
               }}
             />
           )}
@@ -424,7 +523,12 @@ export default function AchievementGrantModal({ isOpen, onClose, onSuccess, curr
 
       {/* 群组选择弹窗 */}
       <Modal
-        title={<Space><SendOutlined />选择通知群组</Space>}
+        title={
+          <Space>
+            <SendOutlined />
+            选择通知群组
+          </Space>
+        }
         open={chatPickerOpen}
         onCancel={() => {
           if (notifying) return;
@@ -443,7 +547,7 @@ export default function AchievementGrantModal({ isOpen, onClose, onSuccess, curr
               onClose();
             }}
           >
-            {notifying ? '请稍候...' : '跳过'}
+            {notifying ? "请稍候..." : "跳过"}
           </Button>,
           <Button
             key="send"
@@ -455,14 +559,20 @@ export default function AchievementGrantModal({ isOpen, onClose, onSuccess, curr
               try {
                 setNotifying(true);
                 const succUserIds = selectedUserIds;
-                const tpl = await notificationsService.getCurrentAchievementGrantTemplate();
+                const tpl =
+                  await notificationsService.getCurrentAchievementGrantTemplate();
                 if (succUserIds.length > 0 && grantedAchievementId) {
-                  await notificationsService.sendAchievementGranted(grantedAchievementId, succUserIds, tpl?.id, selectedChatId);
-                  message.success('群组通知发送成功');
+                  await notificationsService.sendAchievementGranted(
+                    grantedAchievementId,
+                    succUserIds,
+                    tpl?.id,
+                    selectedChatId
+                  );
+                  message.success("群组通知发送成功");
                 }
               } catch (e) {
-                console.warn('发送群通知失败：', e);
-                message.error('群组通知发送失败');
+                console.warn("发送群通知失败：", e);
+                message.error("群组通知发送失败");
               } finally {
                 setNotifying(false);
                 setChatPickerOpen(false);
@@ -472,49 +582,65 @@ export default function AchievementGrantModal({ isOpen, onClose, onSuccess, curr
             }}
           >
             发送到所选群组
-          </Button>
+          </Button>,
         ]}
         width={600}
       >
         {chatLoading ? (
-          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '300px' }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              height: "300px",
+            }}
+          >
             <Spin size="large" />
           </div>
         ) : (
           <Radio.Group
             value={selectedChatId}
             onChange={(e) => setSelectedChatId(e.target.value)}
-            style={{ width: '100%' }}
+            style={{ width: "100%" }}
           >
-            <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
-              {(chats || []).map(c => (
+            <div style={{ maxHeight: "400px", overflowY: "auto" }}>
+              {(chats || []).map((c) => (
                 <Card
                   key={c.chat_id}
                   size="small"
-                  style={{ marginBottom: 8, cursor: 'pointer' }}
+                  style={{ marginBottom: 8, cursor: "pointer" }}
                   onClick={() => setSelectedChatId(c.chat_id)}
                   styles={{
                     body: {
-                      padding: '12px',
-                      backgroundColor: selectedChatId === c.chat_id ? '#f6ffed' : undefined
-                    }
+                      padding: "12px",
+                      backgroundColor:
+                        selectedChatId === c.chat_id ? "#f6ffed" : undefined,
+                    },
                   }}
                 >
-                  <Radio value={c.chat_id} style={{ width: '100%' }}>
+                  <Radio value={c.chat_id} style={{ width: "100%" }}>
                     <Space>
                       <Avatar src={c.avatar} size="small" />
                       <div>
                         <div style={{ fontWeight: 500 }}>
                           {c.name}
                           {c.external && (
-                             <Tag color="orange" style={{ marginLeft: 8 }}>
-                               外部
-                             </Tag>
-                           )}
+                            <Tag color="orange" style={{ marginLeft: 8 }}>
+                              外部
+                            </Tag>
+                          )}
                         </div>
-                        <div style={{ fontSize: '12px', color: '#666' }}>{c.chat_id}</div>
+                        <div style={{ fontSize: "12px", color: "#666" }}>
+                          {c.chat_id}
+                        </div>
                         {c.description && (
-                          <div style={{ fontSize: '12px', color: '#999', marginTop: 2 }}>
+                          <div
+                            style={{
+                              fontSize: "12px",
+                              color: "#999",
+                              marginTop: 2,
+                            }}
+                          >
                             {c.description}
                           </div>
                         )}
@@ -524,7 +650,13 @@ export default function AchievementGrantModal({ isOpen, onClose, onSuccess, curr
                 </Card>
               ))}
               {(!chats || chats.length === 0) && (
-                <div style={{ textAlign: 'center', color: '#666', padding: '40px 0' }}>
+                <div
+                  style={{
+                    textAlign: "center",
+                    color: "#666",
+                    padding: "40px 0",
+                  }}
+                >
                   暂无可用群组
                 </div>
               )}

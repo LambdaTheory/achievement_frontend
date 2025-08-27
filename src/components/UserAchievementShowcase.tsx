@@ -6,13 +6,9 @@ import {
   type UserAchievement,
 } from "../services/achievements";
 import { authService, type UserInfo } from "../services/auth";
-import { Badge, Tooltip } from "antd";
-import { LockOutlined } from "@ant-design/icons";
 import AchievementDetailModal from "./AchievementDetailModal";
 import LoadingState from "./LoadingState";
 import ErrorState from "./ErrorState";
-import AchievementCard from "./AchievementCard";
-import LikeRibbon from "./LikeRibbon";
 import EditModeInstructions from "./EditModeInstructions";
 import HeaderSection from "./HeaderSection";
 import EmptyState from "./EmptyState";
@@ -205,7 +201,7 @@ export default function UserAchievementShowcase({
     setSelectedIds([]);
   };
 
-  const handleAchievementClick = (achievement: Achievement, owned: boolean) => {
+  const handleAchievementClick = (achievement: Achievement) => {
     if (!editing) {
       setSelectedAchievement(achievement);
       setIsModalOpen(true);
