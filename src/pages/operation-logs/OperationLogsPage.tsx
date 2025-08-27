@@ -103,6 +103,33 @@ export default function OperationLogsPage({ onOpenProfile }: OperationLogsPagePr
       );
       setData(resp.items || []);
       setTotal(resp.pagination?.total || 0);
+      
+      // 批量获取成就稀有度信息
+      const achievementIds = (resp.items || [])
+        .filter(item => item.achievementId)
+        .map(item => item.achievementId!)
+        .filter((id, index, arr) => arr.indexOf(id) === index); // 去重
+      
+      if (achievementIds.length > 0) {
+        const rarityPromises = achievementIds.map(async (id) => {
+          try {
+            const achievement = await achievementService.getById(id);
+            return { id, rarity: achievement.rarity };
+          } catch {
+            return { id, rarity: null };
+          }
+        });
+        
+        const rarityResults = await Promise.all(rarityPromises);
+        const newRarities: Record<number, string> = {};
+        rarityResults.forEach(({ id, rarity }) => {
+          if (rarity && typeof rarity === 'string') {
+            newRarities[id] = rarity;
+          }
+        });
+        
+        setAchievementRarities(prev => ({ ...prev, ...newRarities }));
+      }
     } finally {
       setLoading(false);
     }
@@ -533,7 +560,7 @@ export default function OperationLogsPage({ onOpenProfile }: OperationLogsPagePr
                          style={{ 
                            color: achievementRarities[record.achievementId!] 
                              ? getRarityColor(achievementRarities[record.achievementId!]) 
-                             : '#1d4ed8' // 默认蓝色
+                             : getRarityColor('common') // 默认普通稀有度颜色
                          }}
                          onClick={() => handleAchievementClick(record.achievementId!)}
                        >
