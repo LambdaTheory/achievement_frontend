@@ -79,7 +79,14 @@ function App() {
     if (selected === 'selfReviews') return <SelfReportReviewList />
     if (selected === 'notificationTemplates') return <NotificationTemplatesPage />
     if (selected === 'permissionCenter') return <PermissionCenterPage />
-    if (selected === 'auditLogs') return <OperationLogsPage />
+    if (selected === 'auditLogs') return <OperationLogsPage onOpenProfile={(uid) => {
+      if (me?.userId === uid) {
+        setSelected('my')
+      } else {
+        setProfileUserId(uid)
+        setSelected('profile')
+      }
+    }} />
     return null
   }, [selected, profileUserId, me])
 
