@@ -20,6 +20,7 @@ import {
 import { achievementService, type Achievement } from "@/services/achievements";
 import { authService, type UserInfo } from "@/services/auth";
 import { ApiError, errorHandler } from "@/utils/api";
+import AchievementDetailModal from "@/components/AchievementDetailModal";
 
 const { Title, Text } = Typography;
 
@@ -31,10 +32,6 @@ interface HomePageProps {
 
 export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
   const [groups, setGroups] = useState<Group[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [showRecent, setShowRecent] = useState(false);
-  const [currentUser, setCurrentUser] = useState<UserInfo | null>(null);
   const [recent, setRecent] = useState<
     Array<{
       id: number;
@@ -49,6 +46,12 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
       };
     }>
   >([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [showRecent, setShowRecent] = useState(false);
+  const [currentUser, setCurrentUser] = useState<UserInfo | null>(null);
+  const [selectedAchievement, setSelectedAchievement] = useState<Achievement | null>(null);
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
   useEffect(() => {
     const load = async () => {
@@ -78,6 +81,18 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
     };
     load();
   }, [showRecent]);
+
+  // 处理成就点击
+  const handleAchievementClick = (achievement: Achievement) => {
+    setSelectedAchievement(achievement);
+    setIsDetailModalOpen(true);
+  };
+
+  // 关闭成就详情弹窗
+  const closeDetailModal = () => {
+    setIsDetailModalOpen(false);
+    setSelectedAchievement(null);
+  };
 
   const hasData = useMemo(
     () => groups.some((g) => (g.achievements?.length || 0) > 0),
@@ -126,6 +141,45 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
       </Card>
     );
   }
+
+  // 根据稀有度获取颜色和标签
+  const getRarityStyle = (rarity?: string | null) => {
+    switch (rarity?.toLowerCase()) {
+      case 'legendary':
+      case '传奇':
+        return {
+          color: '#fa8c16',
+          label: '传奇',
+          bgColor: '#fff7e6',
+          borderColor: '#ffd591'
+        };
+      case 'epic':
+      case '史诗':
+        return {
+          color: '#722ed1',
+          label: '史诗',
+          bgColor: '#f9f0ff',
+          borderColor: '#d3adf7'
+        };
+      case 'rare':
+      case '稀有':
+        return {
+          color: '#1890ff',
+          label: '稀有',
+          bgColor: '#e6f7ff',
+          borderColor: '#91d5ff'
+        };
+      case 'common':
+      case '普通':
+      default:
+        return {
+          color: '#52c41a',
+          label: '普通',
+          bgColor: '#f6ffed',
+          borderColor: '#b7eb8f'
+        };
+    }
+  };
 
   const CATEGORY_LABELS: Record<string, string> = {
     general: "通用",
@@ -224,9 +278,28 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
                         <Text strong className="text-blue-600 hover:text-blue-800 transition-colors">{r.user.name}</Text>
                       </div>
                       <Text type="secondary">获得了成就</Text>
-                      <Text className="text-blue-600 font-medium">
-                        {r.achievement.name}
-                      </Text>
+                      <div className="flex items-center gap-1">
+                        <Badge 
+                           count={`【${getRarityStyle(r.achievement.rarity).label}】`}
+                           style={{ 
+                             backgroundColor: getRarityStyle(r.achievement.rarity).color,
+                             color: 'white',
+                             fontSize: '12px',
+                             height: '20px',
+                             lineHeight: '20px',
+                             borderRadius: '10px',
+                             padding: '0 8px',
+                             fontWeight: 'bold'
+                           }}
+                         />
+                        <Text 
+                          className="font-medium cursor-pointer hover:underline transition-colors"
+                          style={{ color: getRarityStyle(r.achievement.rarity).color }}
+                          onClick={() => handleAchievementClick(r.achievement as Achievement)}
+                        >
+                          {r.achievement.name}
+                        </Text>
+                      </div>
                     </div>
                   }
                   description={
@@ -256,8 +329,7 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
                   }
                 />
               </List.Item>
-            )}
-          />
+            )}          />
         )
       ) : null}
 
@@ -346,7 +418,7 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
                     key={a.id}
                     hoverable
                     size="small"
-                    className={`transition-all duration-300 hover:shadow-lg hover:-translate-y-1 bg-white border-0 ${
+                    className={`transition-all duration-300 hover:shadow-lg hover:-translate-y-1 bg-white border-0 cursor-pointer ${
                       group.code === "legendary"
                         ? "border-l-4 border-l-orange-400 shadow-orange-100/50 hover:shadow-orange-200"
                         : group.code === "epic"
@@ -356,6 +428,7 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
                         : "border-l-4 border-l-green-400 shadow-green-100/50 hover:shadow-green-200"
                     }`}
                     bodyStyle={{ padding: "16px", minHeight: "100px" }}
+                    onClick={() => handleAchievementClick(a)}
                     cover={
                       <div
                         className="aspect-square overflow-hidden bg-gradient-to-br from-blue-50 to-purple-50 rounded-lg shadow-inner relative"
@@ -450,6 +523,14 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
             )}
           </section>
         ))}
+
+      {/* 成就详情弹窗 */}
+      <AchievementDetailModal
+        achievement={selectedAchievement}
+        isOpen={isDetailModalOpen}
+        onClose={closeDetailModal}
+        owned={false}
+      />
     </div>
   );
 }
