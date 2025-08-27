@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ApiError, errorHandler } from '@/utils/api';
-import { showError } from '@/utils/notification';
+import { showError, showSuccess } from '@/utils/notification';
 import { selfReportService } from '@/services/selfReports';
 import MarkdownView from '@/components/MarkdownView';
 import { Table, Avatar, Button, Space } from 'antd';
@@ -54,6 +54,7 @@ export default function SelfReportReviewList() {
       await selfReportService.review(id, { approve });
       // 审核后刷新当前页
       await load(page);
+      showSuccess(approve ? '审核通过成功' : '驳回成功');
     } catch (e) {
       const msg = e instanceof ApiError ? errorHandler.getUserFriendlyMessage(e) : (e as Error).message;
       showError(msg);
@@ -173,7 +174,19 @@ export default function SelfReportReviewList() {
               <button
                 className={`px-3 py-1 rounded text-white text-sm ${rejectReason.trim() ? 'bg-red-600 hover:bg-red-700' : 'bg-red-300 cursor-not-allowed'}`}
                 disabled={!rejectReason.trim()}
-                onClick={async () => { await selfReportService.review(rejecting.id, { approve: false, reason: rejectReason.trim() }); setRejecting(null); load(page); }}
+                onClick={async () => { 
+                  try {
+                    await selfReportService.review(rejecting.id, { approve: false, reason: rejectReason.trim() }); 
+                    // 发送驳回通知
+                    await selfReportService.sendRejectNotification(rejecting.id, rejectReason.trim());
+                    setRejecting(null); 
+                    await load(page);
+                    showSuccess('驳回成功');
+                  } catch (e) {
+                    const msg = e instanceof ApiError ? errorHandler.getUserFriendlyMessage(e) : (e as Error).message;
+                    showError(msg);
+                  }
+                }}
               >提交驳回</button>
             </div>
           </div>

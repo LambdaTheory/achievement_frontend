@@ -11,9 +11,10 @@ import {
   Radio,
   Spin,
   Tabs,
+  Input,
 } from "antd";
 import { showError, showSuccess } from "../../../utils/notification";
-import { UserOutlined, TrophyOutlined, SendOutlined } from "@ant-design/icons";
+import { UserOutlined, TrophyOutlined, SendOutlined, SearchOutlined } from "@ant-design/icons";
 import { userService, type User } from "../../../services/users";
 import {
   achievementService,
@@ -60,6 +61,7 @@ export default function AchievementGrantModal({
   >(null);
   const [pendingAchievementName, setPendingAchievementName] =
     useState<string>("");
+  const [searchKeyword, setSearchKeyword] = useState<string>("");
 
   const hasPermission = useMemo(
     () => currentUserPermissions?.includes(REQUIRE_PERMISSION),
@@ -208,17 +210,27 @@ export default function AchievementGrantModal({
     return textMap[rarity?.toLowerCase()] || rarity;
   };
 
-  // 按稀有度分组成就
+  // 按稀有度分组成就（包含搜索过滤）
   const groupedAchievements = useMemo(() => {
+    // 首先根据搜索关键词过滤成就
+    const filteredAchievements = achievements.filter((achievement) => {
+      if (!searchKeyword.trim()) return true;
+      const keyword = searchKeyword.toLowerCase();
+      return (
+        achievement.name.toLowerCase().includes(keyword) ||
+        achievement.description?.toLowerCase().includes(keyword)
+      );
+    });
+
     const groups: Record<string, Achievement[]> = {
-      all: achievements,
+      all: filteredAchievements,
       common: [],
       rare: [],
       epic: [],
       legendary: [],
     };
 
-    achievements.forEach((achievement) => {
+    filteredAchievements.forEach((achievement) => {
       const rarity = achievement.rarity?.toLowerCase() || "common";
       if (groups[rarity]) {
         groups[rarity].push(achievement);
@@ -228,7 +240,7 @@ export default function AchievementGrantModal({
     });
 
     return groups;
-  }, [achievements]);
+  }, [achievements, searchKeyword]);
 
   // Tab配置
   const tabItems = [
@@ -324,7 +336,20 @@ export default function AchievementGrantModal({
         </Card>
 
         <Card
-          title="选择成就并发放"
+          title={
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span>选择成就并发放</span>
+              <Input
+                placeholder="搜索成就名称或描述"
+                prefix={<SearchOutlined />}
+                value={searchKeyword}
+                onChange={(e) => setSearchKeyword(e.target.value)}
+                allowClear
+                style={{ width: 240 }}
+                size="small"
+              />
+            </div>
+          }
           size="small"
           styles={{ body: { padding: 0, height: "520px", overflow: "hidden" } }}
         >

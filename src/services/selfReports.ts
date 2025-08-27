@@ -17,6 +17,10 @@ export const selfReportService = {
 
   async withdraw(id: number): Promise<any> {
     return api.post(`/self-reports/descriptions/${id}/withdraw`, {});
+  },
+
+  async sendRejectNotification(id: number, rejectReason: string): Promise<any> {
+    return api.post(`/self-reports/descriptions/${id}/send-reject-notification`, { rejectReason });
   }
 };
 
