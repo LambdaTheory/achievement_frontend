@@ -120,7 +120,8 @@ export default function AchievementGrantModal({
             .join(", ")}`
         );
       } else {
-        // 发放成功 → 打开群组选择器
+        // 发放成功 → 显示成功通知并打开群组选择器
+        showSuccess(`成就「${pendingAchievementName}」发放成功！`);
         setGrantedAchievementId(pendingAchievementId);
         setChatPickerOpen(true);
         // 预加载群列表

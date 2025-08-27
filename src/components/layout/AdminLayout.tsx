@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Button, } from 'antd';
 import { DashboardOutlined, TeamOutlined, TrophyOutlined, LogoutOutlined, SolutionOutlined, UserOutlined, NotificationOutlined, CrownOutlined, FileTextOutlined } from '@ant-design/icons';
+import { useState, useEffect } from 'react';
+import versionInfo from '../../../version.json';
 
 
 export type NavKey = 'home' | 'achievements' | 'users' | 'profile' | 'my' | 'selfReviews' | 'notificationTemplates' | 'assignAdmin' | 'permissionCenter' | 'auditLogs';
@@ -59,28 +61,35 @@ export function AdminLayout({ userName, userRoles, selected, onNavigate, onLogou
         {/* User Info at bottom */}
         <div className="p-4 border-t border-border mt-auto">
           {userName ? (
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0 overflow-hidden">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 flex items-center justify-center text-white font-semibold text-sm flex-shrink-0">
-                  {userName.charAt(0).toUpperCase()}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0 overflow-hidden">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 flex items-center justify-center text-white font-semibold text-sm flex-shrink-0">
+                    {userName.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-medium text-text-primary text-sm truncate max-w-[7rem]">
+                      {userName}
+                    </span>
+                    <span className="text-xs text-gray-400">
+                      v{versionInfo.version}
+                    </span>
+                  </div>
+                  {(userRoles || []).filter(r => r !== 'user').map(r => (
+                    <span key={r} className="badge-primary text-[10px] whitespace-nowrap">
+                      {r}
+                    </span>
+                  ))}
                 </div>
-                <span className="font-medium text-text-primary text-sm truncate max-w-[7rem]">
-                  {userName}
-                </span>
-                {(userRoles || []).filter(r => r !== 'user').map(r => (
-                  <span key={r} className="badge-primary text-[10px] whitespace-nowrap">
-                    {r}
-                  </span>
-                ))}
+                {onLogout && (
+                  <Button
+                    icon={<LogoutOutlined />}
+                    onClick={onLogout}
+                    className="btn-ghost"
+                    size="small"
+                  />
+                )}
               </div>
-              {onLogout && (
-                <Button
-                  icon={<LogoutOutlined />}
-                  onClick={onLogout}
-                  className="btn-ghost"
-                  size="small"
-                />
-              )}
             </div>
           ) : (
             <span className="text-text-muted">未登录</span>
