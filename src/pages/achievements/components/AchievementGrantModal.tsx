@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Modal, Table, Card, Button, Alert, Space, Avatar, Tag, Radio, Spin, message, Tabs } from 'antd';
+import { UserOutlined, TrophyOutlined, SendOutlined } from '@ant-design/icons';
 import { userService, type User } from '../../../services/users';
 import { achievementService, type Achievement } from '../../../services/achievements';
 import { notificationsService } from '../../../services/notifications';
@@ -30,6 +31,7 @@ export default function AchievementGrantModal({ isOpen, onClose, onSuccess, curr
   const [chats, setChats] = useState<FeishuChatItem[]>([]);
   const [selectedChatId, setSelectedChatId] = useState<string>('');
   const [grantedAchievementId, setGrantedAchievementId] = useState<number | null>(null);
+  const [activeTab, setActiveTab] = useState<string>('all');
 
   const hasPermission = useMemo(() => currentUserPermissions?.includes(REQUIRE_PERMISSION), [currentUserPermissions]);
 
@@ -104,154 +106,432 @@ export default function AchievementGrantModal({ isOpen, onClose, onSuccess, curr
 
   if (!hasPermission) {
     return (
-      <div className="fixed inset-0 bg-surface-overlay/80 backdrop-blur-sm flex items-center justify-center z-50">
-        <div className="glass-card max-w-3xl w-full mx-4">
-          <div className="p-6">
-            <h2 className="text-lg font-semibold text-text-primary">权限不足</h2>
-            <p className="text-sm text-text-muted mt-2">您缺少发放成就的权限</p>
-            <div className="mt-4 text-right">
-              <button onClick={onClose} className="btn-secondary">关闭</button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <Modal
+        title="权限不足"
+        open={isOpen}
+        onCancel={onClose}
+        footer={[
+          <Button key="close" onClick={onClose}>
+            关闭
+          </Button>
+        ]}
+        width={400}
+      >
+        <Alert
+          message="您缺少发放成就的权限"
+          type="warning"
+          showIcon
+        />
+      </Modal>
     );
   }
 
+  const userColumns = [
+    {
+      title: '用户',
+      dataIndex: 'name',
+      key: 'name',
+      render: (text: string, record: User) => (
+        <Space>
+          <Avatar src={record.avatar} icon={<UserOutlined />} />
+          <div>
+            <div style={{ fontWeight: 500 }}>{text}</div>
+            <div style={{ fontSize: '12px', color: '#666' }}>{record.id}</div>
+          </div>
+        </Space>
+      ),
+    },
+  ];
+
+  // 稀有度颜色映射
+  const getRarityColor = (rarity: string) => {
+    const colorMap: Record<string, string> = {
+      'common': '#52c41a',
+      'epic': '#722ed1',
+      'rare': '#1890ff',
+      'legendary': '#fa8c16'
+    };
+    return colorMap[rarity?.toLowerCase()] || '#1890ff';
+  };
+
+  // 稀有度中文映射
+  const getRarityText = (rarity: string) => {
+    const textMap: Record<string, string> = {
+      'common': '普通',
+      'epic': '史诗',
+      'rare': '稀有',
+      'legendary': '传说'
+    };
+    return textMap[rarity?.toLowerCase()] || rarity;
+  };
+
+  // 按稀有度分组成就
+  const groupedAchievements = useMemo(() => {
+    const groups: Record<string, Achievement[]> = {
+      all: achievements,
+      common: [],
+      rare: [],
+      epic: [],
+      legendary: []
+    };
+    
+    achievements.forEach(achievement => {
+      const rarity = achievement.rarity?.toLowerCase() || 'common';
+      if (groups[rarity]) {
+        groups[rarity].push(achievement);
+      } else {
+        groups.common.push(achievement);
+      }
+    });
+    
+    return groups;
+  }, [achievements]);
+
+  // Tab配置
+  const tabItems = [
+    {
+      key: 'all',
+      label: `全部 (${groupedAchievements.all.length})`,
+      children: null
+    },
+    {
+      key: 'legendary',
+      label: `传说 (${groupedAchievements.legendary.length})`,
+      children: null
+    },
+    {
+      key: 'epic',
+      label: `史诗 (${groupedAchievements.epic.length})`,
+      children: null
+    },
+    {
+      key: 'rare',
+      label: `稀有 (${groupedAchievements.rare.length})`,
+      children: null
+    },
+    {
+      key: 'common',
+      label: `普通 (${groupedAchievements.common.length})`,
+      children: null
+    }
+  ];
+
+  // 当前显示的成就列表
+  const currentAchievements = groupedAchievements[activeTab] || [];
+
   return (
-    <div className="fixed inset-0 bg-surface-overlay/80 backdrop-blur-sm flex items-center justify-center z-50">
-      <div className="glass-card max-w-5xl w-full mx-4 max-h-[85vh] overflow-hidden">
-        <div className="p-6 border-b border-border-muted flex items-center justify-between">
-          <h2 className="text-xl font-semibold text-text-primary">发放成就</h2>
-          <button onClick={onClose} className="text-text-muted hover:text-text-primary text-2xl">×</button>
-        </div>
+    <Modal
+      title={<Space><TrophyOutlined />发放成就</Space>}
+      open={isOpen}
+      onCancel={onClose}
+      footer={[
+        <Button key="close" onClick={onClose}>
+          关闭
+        </Button>
+      ]}
+      width={1200}
+      styles={{
+        body: { padding: '24px' }
+      }}
+    >
+      {error && (
+        <Alert
+          message={error}
+          type="error"
+          showIcon
+          style={{ marginBottom: 24 }}
+          closable
+          onClose={() => setError(null)}
+        />
+      )}
 
-        <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6 overflow-y-auto">
-          <div>
-            <h3 className="font-medium text-gray-700 mb-3">选择用户</h3>
-            {loading ? (
-              <div className="flex items-center py-8"><div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div><span className="ml-2 text-gray-600">加载中...</span></div>
-            ) : (
-              <div className="border border-gray-200 rounded">
-                <div className="max-h-80 overflow-y-auto divide-y">
-                  {users.map(u => (
-                    <label key={u.id} className="flex items-center justify-between p-3 cursor-pointer hover:bg-gray-50">
-                      <div className="flex items-center gap-3">
-                        {u.avatar && <img src={u.avatar} alt={u.name} className="w-8 h-8 rounded-full" />}
-                        <div>
-                          <div className="text-gray-800 text-sm">{u.name}</div>
-                          <div className="text-gray-500 text-xs">{u.id}</div>
-                        </div>
-                      </div>
-                      <input type="checkbox" checked={selectedUserIds.includes(u.id)} onChange={() => toggleUser(u.id)} className="w-4 h-4" />
-                    </label>
-                  ))}
-                </div>
-                <div className="p-2 text-xs text-gray-600">已选择 {selectedUserIds.length} 人</div>
-              </div>
-            )}
-          </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', height: '600px' }}>
+        <Card
+          title={`选择用户 (已选择 ${selectedUserIds.length} 人)`}
+          size="small"
+          styles={{ body: { padding: 0, height: '520px', overflow: 'hidden' } }}
+        >
+          {loading ? (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
+              <Spin size="large" />
+            </div>
+          ) : (
+            <Table
+              columns={userColumns}
+              dataSource={users}
+              rowKey="id"
+              pagination={false}
+              scroll={{ y: 480 }}
+              size="small"
+              rowSelection={{
+                selectedRowKeys: selectedUserIds,
+                onChange: (selectedKeys) => setSelectedUserIds(selectedKeys as string[]),
+                preserveSelectedRowKeys: true,
+              }}
+            />
+          )}
+        </Card>
 
-          <div>
-            <h3 className="font-medium text-gray-700 mb-3">选择成就并发放</h3>
-            {loading ? (
-              <div className="flex items-center py-8"><div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div><span className="ml-2 text-gray-600">加载中...</span></div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-96 overflow-y-auto">
-                {achievements.map(a => (
-                  <div key={a.id} className="border border-gray-200 rounded p-3 hover:shadow-sm transition">
-                    <div className="flex items-center gap-3">
-                      {a.iconUrl && <img src={a.iconUrl} alt={a.name} className="w-10 h-10 rounded" />}
-                      <div>
-                        <div className="font-medium text-gray-800 text-sm">{a.name}</div>
-                        {a.description && <div className="text-xs text-gray-500 mt-0.5">{a.description}</div>}
-                      </div>
+        <Card
+          title="选择成就并发放"
+          size="small"
+          styles={{ body: { padding: 0, height: '520px', overflow: 'hidden' } }}
+        >
+          {loading ? (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
+              <Spin size="large" />
+            </div>
+          ) : (
+            <Tabs
+              activeKey={activeTab}
+              onChange={setActiveTab}
+              items={tabItems.map(tab => ({
+                ...tab,
+                children: (
+                  <div style={{ height: '440px', overflowY: 'auto', paddingRight: '8px', paddingLeft: '16px', paddingTop: '16px', paddingBottom: '16px' }}>
+                    <div style={{ 
+                      display: 'grid', 
+                      gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', 
+                      gap: '16px'
+                    }}>
+                      {groupedAchievements[tab.key]?.map((achievement) => (
+                        <Card
+                          key={achievement.id}
+                          size="small"
+                          hoverable
+                          style={{
+                            borderRadius: '12px',
+                            border: '1px solid #f0f0f0',
+                            transition: 'all 0.3s ease',
+                            cursor: 'default'
+                          }}
+                          styles={{
+                            body: { padding: '16px' }
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.borderColor = '#1890ff';
+                            e.currentTarget.style.boxShadow = '0 4px 12px rgba(24, 144, 255, 0.15)';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.borderColor = '#f0f0f0';
+                            e.currentTarget.style.boxShadow = 'none';
+                          }}
+                        >
+                          <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+                            {/* 成就图标和标题 */}
+                            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '12px' }}>
+                              <Avatar 
+                                src={achievement.iconUrl} 
+                                icon={<TrophyOutlined />} 
+                                size={48}
+                                shape="square"
+                                style={{ 
+                                  borderRadius: '8px',
+                                  border: '2px solid #f0f0f0'
+                                }}
+                              />
+                              <div style={{ marginLeft: '12px', flex: 1 }}>
+                                <div style={{ 
+                                  fontWeight: 600, 
+                                  fontSize: '16px', 
+                                  color: '#262626',
+                                  marginBottom: '4px',
+                                  lineHeight: '1.2'
+                                }}>
+                                  {achievement.name}
+                                </div>
+                                {achievement.rarity && (
+                                  <Tag 
+                                    color={getRarityColor(achievement.rarity)}
+                                    style={{ 
+                                      margin: 0,
+                                      borderRadius: '6px',
+                                      fontSize: '12px',
+                                      fontWeight: 500
+                                    }}
+                                  >
+                                    {getRarityText(achievement.rarity)}
+                                  </Tag>
+                                )}
+                              </div>
+                            </div>
+                            
+                            {/* 成就描述 */}
+                            {achievement.description && (
+                              <div style={{ 
+                                fontSize: '14px', 
+                                color: '#8c8c8c',
+                                lineHeight: '1.4',
+                                marginBottom: '16px',
+                                flex: 1,
+                                display: '-webkit-box',
+                                WebkitLineClamp: 2,
+                                WebkitBoxOrient: 'vertical',
+                                overflow: 'hidden'
+                              }}>
+                                {achievement.description}
+                              </div>
+                            )}
+                            
+                            {/* 发放按钮 */}
+                            <Button
+                              type="primary"
+                              block
+                              disabled={submitting || selectedUserIds.length === 0}
+                              onClick={() => grantToUsers(achievement.id)}
+                              loading={submitting}
+                              style={{
+                                borderRadius: '8px',
+                                height: '36px',
+                                fontWeight: 500,
+                                background: selectedUserIds.length === 0 ? undefined : 'linear-gradient(135deg, #1890ff 0%, #096dd9 100%)',
+                                border: 'none'
+                              }}
+                              icon={<TrophyOutlined />}
+                            >
+                              {selectedUserIds.length === 0 ? '请先选择用户' : `发放给 ${selectedUserIds.length} 人`}
+                            </Button>
+                          </div>
+                        </Card>
+                      )) || []}
                     </div>
-                    <Button disabled={submitting || selectedUserIds.length === 0} onClick={() => grantToUsers(a.id)} className="mt-3 w-full bg-blue-600 hover:bg-blue-700 text-white text-sm py-1.5">
-                      {submitting ? '发放中...' : '发放给已选用户'}
-                    </Button>
+                    
+                    {(!groupedAchievements[tab.key] || groupedAchievements[tab.key].length === 0) && (
+                      <div style={{ 
+                        textAlign: 'center', 
+                        color: '#8c8c8c', 
+                        padding: '60px 20px',
+                        fontSize: '16px'
+                      }}>
+                        <TrophyOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
+                        <div>该分类下暂无成就</div>
+                      </div>
+                    )}
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {error && <div className="px-6 pb-4 text-sm text-red-600">{error}</div>}
-
-        <div className="p-4 border-t border-gray-200 bg-gray-50 flex justify-end gap-3">
-          <Button onClick={onClose} className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2">关闭</Button>
-        </div>
+                )
+              }))}
+              style={{ height: '100%' }}
+              tabBarStyle={{ 
+                margin: 0, 
+                paddingLeft: '16px', 
+                paddingRight: '16px',
+                borderBottom: '1px solid #f0f0f0'
+              }}
+            />
+          )}
+        </Card>
       </div>
 
       {/* 群组选择弹窗 */}
-      {chatPickerOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="card-base w-full max-w-2xl mx-4">
-            <div className="p-5 border-b border-border-muted flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-text-primary">选择要通知的群组（可选）</h3>
-              <button
-                disabled={notifying}
-                onClick={() => { if (notifying) return; setChatPickerOpen(false); onSuccess(); onClose(); }}
-                className={`text-text-muted hover:text-text-primary text-2xl ${notifying ? 'opacity-50 cursor-not-allowed' : ''}`}
-                aria-disabled={notifying}
-              >×</button>
-            </div>
-            <div className="p-5 max-h-[60vh] overflow-y-auto">
-              {chatLoading ? (
-                <div className="flex items-center py-6"><div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div><span className="ml-2 text-gray-600">加载群列表...</span></div>
-              ) : (
-                <div className="divide-y border rounded-md overflow-hidden">
-                  {(chats || []).map(c => (
-                    <label key={c.chat_id} className="flex items-center gap-3 p-3 cursor-pointer hover:bg-gray-50">
-                      {c.avatar && <img src={c.avatar} alt={c.name} className="w-9 h-9 rounded" />}
-                      <div className="flex-1">
-                        <div className="text-sm text-gray-800 flex items-center gap-2">
-                          <span>{c.name}</span>
-                          {c.external && <span className="text-[10px] px-1.5 py-0.5 rounded bg-yellow-100 text-yellow-700">外部</span>}
+      <Modal
+        title={<Space><SendOutlined />选择通知群组</Space>}
+        open={chatPickerOpen}
+        onCancel={() => {
+          if (notifying) return;
+          setChatPickerOpen(false);
+          onSuccess();
+          onClose();
+        }}
+        footer={[
+          <Button
+            key="skip"
+            disabled={notifying}
+            onClick={() => {
+              if (notifying) return;
+              setChatPickerOpen(false);
+              onSuccess();
+              onClose();
+            }}
+          >
+            {notifying ? '请稍候...' : '跳过'}
+          </Button>,
+          <Button
+            key="send"
+            type="primary"
+            disabled={!selectedChatId || notifying || !grantedAchievementId}
+            loading={notifying}
+            onClick={async () => {
+              if (!selectedChatId || notifying) return;
+              try {
+                setNotifying(true);
+                const succUserIds = selectedUserIds;
+                const tpl = await notificationsService.getCurrentAchievementGrantTemplate();
+                if (succUserIds.length > 0 && grantedAchievementId) {
+                  await notificationsService.sendAchievementGranted(grantedAchievementId, succUserIds, tpl?.id, selectedChatId);
+                  message.success('群组通知发送成功');
+                }
+              } catch (e) {
+                console.warn('发送群通知失败：', e);
+                message.error('群组通知发送失败');
+              } finally {
+                setNotifying(false);
+                setChatPickerOpen(false);
+                onSuccess();
+                onClose();
+              }
+            }}
+          >
+            发送到所选群组
+          </Button>
+        ]}
+        width={600}
+      >
+        {chatLoading ? (
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '300px' }}>
+            <Spin size="large" />
+          </div>
+        ) : (
+          <Radio.Group
+            value={selectedChatId}
+            onChange={(e) => setSelectedChatId(e.target.value)}
+            style={{ width: '100%' }}
+          >
+            <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
+              {(chats || []).map(c => (
+                <Card
+                  key={c.chat_id}
+                  size="small"
+                  style={{ marginBottom: 8, cursor: 'pointer' }}
+                  onClick={() => setSelectedChatId(c.chat_id)}
+                  styles={{
+                    body: {
+                      padding: '12px',
+                      backgroundColor: selectedChatId === c.chat_id ? '#f6ffed' : undefined
+                    }
+                  }}
+                >
+                  <Radio value={c.chat_id} style={{ width: '100%' }}>
+                    <Space>
+                      <Avatar src={c.avatar} size="small" />
+                      <div>
+                        <div style={{ fontWeight: 500 }}>
+                          {c.name}
+                          {c.external && (
+                             <Tag color="orange" style={{ marginLeft: 8 }}>
+                               外部
+                             </Tag>
+                           )}
                         </div>
-                        <div className="text-xs text-gray-500">{c.chat_id}</div>
-                        {c.description && <div className="text-xs text-gray-400 mt-0.5 line-clamp-1">{c.description}</div>}
+                        <div style={{ fontSize: '12px', color: '#666' }}>{c.chat_id}</div>
+                        {c.description && (
+                          <div style={{ fontSize: '12px', color: '#999', marginTop: 2 }}>
+                            {c.description}
+                          </div>
+                        )}
                       </div>
-                      <input type="radio" name="chat" checked={selectedChatId === c.chat_id} onChange={() => setSelectedChatId(c.chat_id)} />
-                    </label>
-                  ))}
-                  {(!chats || chats.length === 0) && <div className="p-3 text-sm text-gray-600">暂无可用群</div>}
+                    </Space>
+                  </Radio>
+                </Card>
+              ))}
+              {(!chats || chats.length === 0) && (
+                <div style={{ textAlign: 'center', color: '#666', padding: '40px 0' }}>
+                  暂无可用群组
                 </div>
               )}
             </div>
-            <div className="p-4 border-t bg-gray-50 flex justify-end gap-3">
-              <Button
-                disabled={notifying}
-                onClick={() => { if (notifying) return; setChatPickerOpen(false); onSuccess(); onClose(); }}
-                className={`bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 ${notifying ? 'opacity-70 cursor-not-allowed' : ''}`}
-              >{notifying ? '请稍候...' : '跳过'}</Button>
-              <Button
-                disabled={!selectedChatId || notifying || !grantedAchievementId}
-                onClick={async () => {
-                  if (!selectedChatId || notifying) return;
-                  try {
-                    setNotifying(true);
-                    const succUserIds = selectedUserIds;
-                    const tpl = await notificationsService.getCurrentAchievementGrantTemplate();
-                    if (succUserIds.length > 0 && grantedAchievementId) {
-                      await notificationsService.sendAchievementGranted(grantedAchievementId, succUserIds, tpl?.id, selectedChatId);
-                    }
-                  } catch (e) {
-                    console.warn('发送群通知失败：', e);
-                  } finally {
-                    setNotifying(false);
-                    setChatPickerOpen(false);
-                    onSuccess();
-                    onClose();
-                  }
-                }}
-                className={`bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 ${(!selectedChatId || notifying || !grantedAchievementId) ? 'opacity-70 cursor-not-allowed' : ''}`}
-              >{notifying ? '发送中...' : '发送到所选群组'}</Button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+          </Radio.Group>
+        )}
+      </Modal>
+    </Modal>
   );
 }

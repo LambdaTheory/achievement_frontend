@@ -31,6 +31,11 @@ export interface RarityOption {
   color?: string | null;
 }
 
+export interface CategoryOption {
+  code: string;
+  name: string;
+}
+
 export interface PaginationInfo {
   page: number;
   limit: number;
@@ -114,6 +119,10 @@ export const achievementService = {
     return api.get<RarityOption[]>('/achievements/rarities');
   },
 
+  async listCategories(): Promise<CategoryOption[]> {
+    return api.get<CategoryOption[]>('/achievements/categories');
+  },
+
   async update(id: number, data: UpdateAchievementRequest): Promise<Achievement> {
     return api.put<Achievement>(`/achievements/${id}`, data as Record<string, unknown>);
   },
@@ -169,4 +178,4 @@ export const achievementService = {
   async remove(id: number): Promise<null> {
     return api.delete<null>(`/achievements/${id}`);
   }
-}; 
+};

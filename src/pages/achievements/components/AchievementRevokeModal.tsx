@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Modal, Tabs, Table, Select, Button, Alert, Space, Avatar, Tag, Spin, message } from 'antd';
+import { UserOutlined, TrophyOutlined, DeleteOutlined } from '@ant-design/icons';
 import { userService, type User } from '../../../services/users';
 import { achievementService, type Achievement, type UserAchievement } from '../../../services/achievements';
 import { ApiError, errorHandler } from '../../../utils/api';
@@ -14,9 +15,11 @@ interface AchievementRevokeModalProps {
 const REQUIRE_PERMISSION = 'achievement:revoke';
 
 type TabKey = 'byUser' | 'byAchievement';
+type ModeKey = 'by-user' | 'by-achievement';
 
 export default function AchievementRevokeModal({ isOpen, onClose, onSuccess, currentUserPermissions }: AchievementRevokeModalProps) {
   const [activeTab, setActiveTab] = useState<TabKey>('byUser');
+  const [mode, setMode] = useState<ModeKey>('by-user');
 
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -178,152 +181,331 @@ export default function AchievementRevokeModal({ isOpen, onClose, onSuccess, cur
 
   if (!hasPermission) {
     return (
-      <div className="fixed inset-0 bg-surface-overlay/80 backdrop-blur-sm flex items-center justify-center z-50">
-        <div className="glass-card max-w-3xl w-full mx-4">
-          <div className="p-6">
-            <h2 className="text-lg font-semibold text-text-primary">权限不足</h2>
-            <p className="text-sm text-text-muted mt-2">您缺少收回成就的权限</p>
-            <div className="mt-4 text-right">
-              <Button onClick={onClose} className="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2">关闭</Button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <Modal
+        title="权限不足"
+        open={isOpen}
+        onCancel={onClose}
+        footer={[
+          <Button key="close" onClick={onClose}>
+            关闭
+          </Button>
+        ]}
+        width={400}
+      >
+        <Alert
+          message="您缺少收回成就的权限"
+          type="warning"
+          showIcon
+        />
+      </Modal>
     );
   }
 
-  return (
-    <div className="fixed inset-0 bg-surface-overlay/80 backdrop-blur-sm flex items-center justify-center z-50">
-      <div className="glass-card max-w-6xl w-full mx-4 max-h-[90vh] overflow-hidden">
-        <div className="p-6 border-b border-border-muted flex items-center justify-between">
-          <h2 className="text-xl font-semibold text-text-primary">收回成就</h2>
-          <button onClick={onClose} className="text-text-muted hover:text-text-primary text-2xl">×</button>
-        </div>
-
-        <div className="px-6 pt-4">
-          <div className="flex gap-4 border-b border-gray-200">
-            <button className={`py-2 px-3 ${activeTab==='byUser' ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-600'}`} onClick={() => setActiveTab('byUser')}>按用户</button>
-            <button className={`py-2 px-3 ${activeTab==='byAchievement' ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-600'}`} onClick={() => setActiveTab('byAchievement')}>按成就</button>
+  const userColumns = [
+    {
+      title: '用户',
+      dataIndex: 'name',
+      key: 'name',
+      render: (text: string, record: User) => (
+        <Space>
+          <Avatar src={record.avatar} icon={<UserOutlined />} />
+          <div>
+            <div style={{ fontWeight: 500 }}>{text}</div>
+            <div style={{ fontSize: '12px', color: '#666' }}>{record.id}</div>
           </div>
-        </div>
+        </Space>
+      ),
+    },
+  ];
 
-        {activeTab === 'byUser' ? (
-          <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6 overflow-y-auto">
-            <div>
-              <h3 className="font-medium text-gray-700 mb-3">选择用户</h3>
-              {loading ? (
-                <div className="flex items-center py-8"><div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div><span className="ml-2 text-gray-600">加载中...</span></div>
-              ) : (
-                <div className="border border-gray-200 rounded">
-                  <div className="max-h-80 overflow-y-auto divide-y">
-                    {users.map(u => (
-                      <label key={u.id} className={`flex items-center justify-between p-3 cursor-pointer hover:bg-gray-50 ${selectedUserId===u.id ? 'bg-gray-50' : ''}`}>
-                        <div className="flex items-center gap-3">
-                          {u.avatar && <img src={u.avatar} alt={u.name} className="w-8 h-8 rounded-full" />}
-                          <div>
-                            <div className="text-gray-800 text-sm">{u.name}</div>
-                            <div className="text-gray-500 text-xs">{u.id}</div>
-                          </div>
-                        </div>
-                        <input type="radio" name="targetUser" checked={selectedUserId===u.id} onChange={() => setSelectedUserId(u.id)} className="w-4 h-4" />
-                      </label>
-                    ))}
-                  </div>
-                  <div className="p-2 text-xs text-gray-600">已选择 {selectedUserId ? 1 : 0} 人</div>
+  const achievementColumns = [
+    {
+      title: '成就',
+      dataIndex: 'name',
+      key: 'name',
+      render: (text: string, record: Achievement) => (
+        <Space>
+          <Avatar src={record.iconUrl} icon={<TrophyOutlined />} shape="square" />
+          <div>
+            <div style={{ fontWeight: 500 }}>{text}</div>
+            {record.description && (
+              <div style={{ fontSize: '12px', color: '#666' }}>{record.description}</div>
+            )}
+          </div>
+        </Space>
+      ),
+    },
+  ];
+
+  const userAchievementColumns = [
+    {
+      title: '成就',
+      dataIndex: ['achievement', 'name'],
+      key: 'achievement',
+      render: (_: any, record: UserAchievement) => (
+        <Space>
+          <Avatar src={record.achievement.iconUrl} icon={<TrophyOutlined />} shape="square" />
+          <div>
+            <div style={{ fontWeight: 500 }}>{record.achievement.name}</div>
+            <div style={{ fontSize: '12px', color: '#666' }}>
+               获得时间: {new Date(record.grantTime).toLocaleDateString()}
+             </div>
+          </div>
+        </Space>
+      ),
+    },
+    {
+      title: '操作',
+      key: 'action',
+      width: 80,
+      render: (_: any, record: UserAchievement) => (
+        <Button
+          type="primary"
+          danger
+          size="small"
+          disabled={submitting}
+           onClick={() => revokeAchievement(record.achievement)}
+           loading={submitting}
+        >
+          收回
+        </Button>
+      ),
+    },
+  ];
+
+  const holderColumns = [
+    {
+      title: '用户',
+      dataIndex: 'name',
+      key: 'name',
+      render: (text: string, record: any) => (
+        <Space>
+          <Avatar src={record.avatarUrl} icon={<UserOutlined />} />
+          <div>
+            <div style={{ fontWeight: 500 }}>{text}</div>
+            <div style={{ fontSize: '12px', color: '#666' }}>{record.userId}</div>
+          </div>
+        </Space>
+      ),
+    },
+    {
+      title: '操作',
+      key: 'action',
+      width: 80,
+      render: (_: any, record: any) => (
+         <Button
+           type="primary"
+           danger
+           size="small"
+           disabled={submitting}
+           onClick={() => {
+             const achievement = allAchievements.find(a => a.id === selectedAchievementId);
+             if (achievement) {
+               revokeAchievement(achievement);
+             }
+           }}
+           loading={submitting}
+         >
+           收回
+         </Button>
+       ),
+    },
+  ];
+
+  const tabItems = [
+    {
+      key: 'byUser',
+      label: '按用户收回',
+      children: (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', height: '500px' }}>
+          <div>
+            <h4 style={{ marginBottom: 16, fontWeight: 500 }}>选择用户</h4>
+            {loading ? (
+              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
+                <Spin size="large" />
+              </div>
+            ) : (
+              <Table
+                columns={userColumns}
+                dataSource={users}
+                rowKey="id"
+                pagination={false}
+                scroll={{ y: 450 }}
+                size="small"
+                onRow={(record) => ({
+                  onClick: () => setSelectedUserId(record.id),
+                  style: {
+                    cursor: 'pointer',
+                    backgroundColor: selectedUserId === record.id ? '#e6f7ff' : undefined,
+                  },
+                })}
+              />
+            )}
+          </div>
+
+          <div>
+            <h4 style={{ marginBottom: 16, fontWeight: 500 }}>
+              用户成就 {selectedUserId && userAchievements.length > 0 && `(${userAchievements.length}个)`}
+            </h4>
+            {selectedUserId ? (
+              loading ? (
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
+                  <Spin size="large" />
                 </div>
-              )}
-            </div>
-
-            <div>
-              <h3 className="font-medium text-gray-700 mb-3">该用户可收回的成就</h3>
-              {selectedUserId === '' ? (
-                <div className="text-sm text-gray-500">请先选择用户</div>
-              ) : loading ? (
-                <div className="flex items-center py-8"><div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div><span className="ml-2 text-gray-600">加载中...</span></div>
               ) : userAchievements.length === 0 ? (
-                <div className="text-sm text-gray-500">该用户当前没有可收回的成就</div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-96 overflow-y-auto">
-                  {userAchievements.map(ua => (
-                    <div key={ua.id} className="border border-gray-200 rounded p-3 hover:shadow-sm transition">
-                      <div className="flex items-center gap-3">
-                        {ua.achievement.iconUrl && <img src={ua.achievement.iconUrl} alt={ua.achievement.name} className="w-10 h-10 rounded" />}
-                        <div>
-                          <div className="font-medium text-gray-800 text-sm">{ua.achievement.name}</div>
-                          {ua.achievement.description && <div className="text-xs text-gray-500 mt-0.5">{ua.achievement.description}</div>}
-                        </div>
-                      </div>
-                      <Button disabled={submitting} onClick={() => revokeAchievement(ua.achievement)} className="mt-3 w-full bg-red-600 hover:bg-red-700 text-white text-sm py-1.5">
-                        {submitting ? '收回中...' : '收回该成就'}
-                      </Button>
-                    </div>
-                  ))}
+                <div style={{ textAlign: 'center', color: '#666', padding: '40px 0' }}>
+                  该用户暂无成就
                 </div>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6 overflow-y-auto">
-            <div>
-              <h3 className="font-medium text-gray-700 mb-3">选择成就</h3>
-              <div className="border border-gray-200 rounded max-h-96 overflow-y-auto divide-y">
-                {allAchievements.map(a => (
-                  <label key={a.id} className={`flex items-center justify-between p-3 cursor-pointer hover:bg-gray-50 ${selectedAchievementId===a.id ? 'bg-gray-50' : ''}`}>
-                    <div className="flex items-center gap-3">
-                      {a.iconUrl && <img src={a.iconUrl} alt={a.name} className="w-8 h-8 rounded" />}
-                      <div>
-                        <div className="font-medium text-gray-800 text-sm">{a.name}</div>
-                        {a.description && <div className="text-xs text-gray-500 mt-0.5">{a.description}</div>}
-                      </div>
-                    </div>
-                    <input type="radio" name="targetAchievement" checked={selectedAchievementId===a.id} onChange={() => setSelectedAchievementId(a.id)} className="w-4 h-4" />
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-medium text-gray-700">拥有该成就的用户</h3>
-                <Button disabled={submitting || !selectedAchievementId || selectedHolderIds.length===0} onClick={batchRevokeByAchievement} className="bg-red-600 hover:bg-red-700 text-white text-sm px-3 py-2">
-                  {submitting ? '批量收回中...' : `批量收回（${selectedHolderIds.length} 人）`}
-                </Button>
-              </div>
-              {!selectedAchievementId ? (
-                <div className="text-sm text-gray-500">请先选择成就</div>
-              ) : loading ? (
-                <div className="flex items-center py-8"><div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div><span className="ml-2 text-gray-600">加载中...</span></div>
-              ) : holders.length === 0 ? (
-                <div className="text-sm text-gray-500">当前没有用户持有该成就</div>
               ) : (
-                <div className="border border-gray-200 rounded">
-                  <div className="max-h-96 overflow-y-auto divide-y">
-                    {holders.map(h => (
-                      <label key={h.userId} className="flex items-center justify-between p-3 cursor-pointer hover:bg-gray-50">
-                        <div className="flex items-center gap-3">
-                          {h.avatarUrl && <img src={h.avatarUrl} alt={h.name} className="w-8 h-8 rounded-full" />}
-                          <div>
-                            <div className="text-gray-800 text-sm">{h.name}</div>
-                            <div className="text-gray-500 text-xs">{h.userId}</div>
-                          </div>
-                        </div>
-                        <input type="checkbox" checked={selectedHolderIds.includes(h.userId)} onChange={() => toggleHolder(h.userId)} className="w-4 h-4" />
-                      </label>
-                    ))}
-                  </div>
-                  <div className="p-2 text-xs text-gray-600">已选择 {selectedHolderIds.length} 人</div>
-                </div>
-              )}
-            </div>
+                <Table
+                  columns={userAchievementColumns}
+                  dataSource={userAchievements}
+                  rowKey="id"
+                  pagination={false}
+                  scroll={{ y: 450 }}
+                  size="small"
+                />
+              )
+            ) : (
+              <div style={{ textAlign: 'center', color: '#666', padding: '40px 0' }}>
+                请先选择用户
+              </div>
+            )}
           </div>
-        )}
-
-        {error && <div className="px-6 pb-4 text-sm text-red-600">{error}</div>}
-
-        <div className="p-4 border-t border-gray-200 bg-gray-50 flex justify-end gap-3">
-          <Button onClick={onClose} className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2">关闭</Button>
         </div>
-      </div>
-    </div>
+      ),
+    },
+    {
+      key: 'byAchievement',
+      label: '按成就收回',
+      children: (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', height: '500px' }}>
+          <div>
+            <h4 style={{ marginBottom: 16, fontWeight: 500 }}>选择成就</h4>
+            {loading ? (
+              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
+                <Spin size="large" />
+              </div>
+            ) : (
+              <Table
+                columns={achievementColumns}
+                dataSource={allAchievements}
+                rowKey="id"
+                pagination={false}
+                scroll={{ y: 450 }}
+                size="small"
+                onRow={(record) => ({
+                  onClick: () => setSelectedAchievementId(record.id),
+                  style: {
+                    cursor: 'pointer',
+                    backgroundColor: selectedAchievementId === record.id ? '#e6f7ff' : undefined,
+                  },
+                })}
+              />
+            )}
+          </div>
+
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <h4 style={{ margin: 0, fontWeight: 500 }}>
+                成就持有者 {selectedAchievementId && holders.length > 0 && `(${holders.length}人)`}
+              </h4>
+              {selectedAchievementId && holders.length > 0 && (
+                <Space>
+                  <Button
+                    size="small"
+                    onClick={() => setSelectedHolderIds(holders.map(h => h.userId))}
+                  >
+                    全选
+                  </Button>
+                  <Button
+                    size="small"
+                    onClick={() => setSelectedHolderIds([])}
+                  >
+                    清空
+                  </Button>
+                  {selectedHolderIds.length > 0 && (
+                    <Button
+                      type="primary"
+                      danger
+                      size="small"
+                      disabled={submitting}
+                      onClick={batchRevokeByAchievement}
+                      loading={submitting}
+                    >
+                      批量收回 ({selectedHolderIds.length})
+                    </Button>
+                  )}
+                </Space>
+              )}
+            </div>
+            {selectedAchievementId ? (
+              loading ? (
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
+                  <Spin size="large" />
+                </div>
+              ) : holders.length === 0 ? (
+                <div style={{ textAlign: 'center', color: '#666', padding: '40px 0' }}>
+                  该成就暂无持有者
+                </div>
+              ) : (
+                <Table
+                  columns={holderColumns}
+                  dataSource={holders}
+                  rowKey="userId"
+                  pagination={false}
+                  scroll={{ y: 400 }}
+                  size="small"
+                  rowSelection={{
+                    selectedRowKeys: selectedHolderIds,
+                    onChange: (selectedKeys) => setSelectedHolderIds(selectedKeys as string[]),
+                    preserveSelectedRowKeys: true,
+                  }}
+                />
+              )
+            ) : (
+              <div style={{ textAlign: 'center', color: '#666', padding: '40px 0' }}>
+                请先选择成就
+              </div>
+            )}
+          </div>
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <Modal
+      title={<Space><DeleteOutlined />收回成就</Space>}
+      open={isOpen}
+      onCancel={onClose}
+      footer={[
+        <Button key="close" onClick={onClose}>
+          关闭
+        </Button>
+      ]}
+      width={1200}
+      styles={{
+        body: { padding: '24px' }
+      }}
+    >
+      {error && (
+        <Alert
+          message={error}
+          type="error"
+          showIcon
+          style={{ marginBottom: 24 }}
+          closable
+          onClose={() => setError(null)}
+        />
+      )}
+
+      <Tabs
+        activeKey={activeTab}
+        onChange={(key) => setActiveTab(key as TabKey)}
+        items={tabItems}
+        size="large"
+      />
+    </Modal>
   );
 }

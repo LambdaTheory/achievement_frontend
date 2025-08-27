@@ -1,7 +1,12 @@
-import { useEffect, useState } from 'react';
-import { userService } from '@/services/users';
+import { useEffect, useState } from "react";
+import { userService } from "@/services/users";
 
-type DirectoryUser = { id: string; name: string; nickname?: string; avatar?: string };
+type DirectoryUser = {
+  id: string;
+  name: string;
+  nickname?: string;
+  avatar?: string;
+};
 
 export interface ContactsProps {
   onOpenProfile?: (userId: string) => void;
@@ -11,7 +16,8 @@ export default function Contacts({ onOpenProfile }: ContactsProps) {
   const [users, setUsers] = useState<DirectoryUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState("");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   useEffect(() => {
     const load = async () => {
@@ -19,7 +25,7 @@ export default function Contacts({ onOpenProfile }: ContactsProps) {
         const list = await userService.getDirectory();
         setUsers(list);
       } catch (e) {
-        setError('加载通讯录失败');
+        setError("加载通讯录失败");
       } finally {
         setLoading(false);
       }
@@ -27,9 +33,11 @@ export default function Contacts({ onOpenProfile }: ContactsProps) {
     load();
   }, []);
 
-  const filteredUsers = users.filter(user => 
-    user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (user.nickname && user.nickname.toLowerCase().includes(searchTerm.toLowerCase()))
+  const filteredUsers = users.filter(
+    (user) =>
+      user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (user.nickname &&
+        user.nickname.toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
   if (loading) {
@@ -56,107 +64,359 @@ export default function Contacts({ onOpenProfile }: ContactsProps) {
   }
 
   return (
-    <div className="space-y-6 fade-in">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-3xl font-bold gradient-text mb-2">团队通讯录</h1>
-          <p className="text-text-muted">浏览和组织成员信息</p>
-        </div>
-        
-        {/* Search */}
-        <div className="relative">
-          <input
-            type="text"
-            placeholder="搜索成员..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="input-base w-64"
-          />
-          <div className="absolute right-3 top-1/2 transform -translate-y-1/2 text-text-muted">
-            🔍
-          </div>
-        </div>
-      </div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="glass-card p-4">
-          <div className="text-2xl font-bold gradient-text">{users.length}</div>
-          <div className="text-text-muted text-sm">总成员数</div>
-        </div>
-        <div className="glass-card p-4">
-          <div className="text-2xl font-bold gradient-text">{filteredUsers.length}</div>
-          <div className="text-text-muted text-sm">搜索结果</div>
-        </div>
-        <div className="glass-card p-4">
-          <div className="text-2xl font-bold gradient-text">
-            {users.filter(u => u.nickname).length}
-          </div>
-          <div className="text-text-muted text-sm">有昵称成员</div>
-        </div>
-      </div>
-
-      {/* User List */}
-      <div className="glass-card p-6">
-        <h2 className="text-xl font-semibold text-text-primary mb-4">团队成员</h2>
-        
-        {filteredUsers.length === 0 ? (
-          <div className="text-center py-8">
-            <div className="text-4xl mb-4">🔍</div>
-            <h3 className="text-lg font-semibold text-text-primary mb-2">
-              {searchTerm ? '未找到匹配的成员' : '暂无成员'}
-            </h3>
-            <p className="text-text-muted">
-              {searchTerm ? '请尝试其他搜索词' : '团队中还没有成员'}
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {filteredUsers.map((user) => (
-              <div
-                key={user.id}
-                onClick={() => onOpenProfile?.(user.id)}
-                className="card-base p-4 cursor-pointer hover-lift group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="avatar-base w-12 h-12 flex-shrink-0">
-                    {user.avatar ? (
-                      <img 
-                        src={user.avatar} 
-                        alt={user.name} 
-                        className="w-full h-full object-cover"
+    <div className="min-h-screen bg-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="space-y-8 fade-in">
+          {/* Enhanced Header */}
+          <div className="py-8">
+            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+              {/* Enhanced Search & Controls */}
+              <div className="flex flex-col sm:flex-row gap-4 w-full justify-end">
+                <div className="relative ">
+                  <div className="absolute left-4 top-1/2 transform -translate-y-1/2 text-text-muted">
+                    <svg
+                      className="w-5 h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
                       />
-                    ) : (
-                      <div className="w-full h-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-text-inverse font-bold">
-                        {user.name.slice(0, 1)}
-                      </div>
-                    )}
+                    </svg>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-semibold text-text-primary truncate group-hover:text-brand-primary transition-colors">
-                      {user.name}
-                    </h3>
-                    {user.nickname && (
-                      <p className="text-text-muted text-sm truncate">
-                        @{user.nickname}
-                      </p>
-                    )}
-                  </div>
+                  <input
+                    type="text"
+                    placeholder="搜索成员姓名或昵称..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="lg:w-80 pl-12 pr-4 py-4 bg-white border border-gray-300 rounded-2xl text-text-primary placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all duration-300"
+                  />
+                  {searchTerm && (
+                    <button
+                      onClick={() => setSearchTerm("")}
+                      className="absolute right-4 top-1/2 transform -translate-y-1/2 text-text-muted hover:text-text-primary transition-colors"
+                    >
+                      <svg
+                        className="w-5 h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M6 18L18 6M6 6l12 12"
+                        />
+                      </svg>
+                    </button>
+                  )}
                 </div>
-                <div className="mt-3 flex items-center justify-between">
-                  <span className="text-xs text-text-muted">查看资料</span>
-                  <span className="text-brand-primary opacity-0 group-hover:opacity-100 transition-opacity">
-                    →
-                  </span>
+
+                {/* View Mode Toggle */}
+                <div className="flex bg-white rounded-2xl p-1 border border-gray-300">
+                  <button
+                    onClick={() => setViewMode("grid")}
+                    className={`px-4 py-2 rounded-xl transition-all duration-200 ${
+                      viewMode === "grid"
+                        ? "bg-emerald-500 text-white shadow-lg"
+                        : "text-text-muted hover:text-text-primary"
+                    }`}
+                  >
+                    <svg
+                      className="w-5 h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    onClick={() => setViewMode("list")}
+                    className={`px-4 py-2 rounded-xl transition-all duration-200 ${
+                      viewMode === "list"
+                        ? "bg-emerald-500 text-white shadow-lg"
+                        : "text-text-muted hover:text-text-primary"
+                    }`}
+                  >
+                    <svg
+                      className="w-5 h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M4 6h16M4 10h16M4 14h16M4 18h16"
+                      />
+                    </svg>
+                  </button>
                 </div>
               </div>
-            ))}
+            </div>
           </div>
-        )}
+
+          {/* Enhanced Stats */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="bg-gradient-to-r from-green-500 to-teal-500 rounded-2xl p-6">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center">
+                  <span className="text-white text-xl">👥</span>
+                </div>
+                <div>
+                  <div className="text-3xl font-bold text-white">
+                    {users.length}
+                  </div>
+                  <div className="text-white text-sm font-medium">
+                    总成员数
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-gradient-to-r from-blue-500 to-purple-500 rounded-2xl p-6">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center">
+                  <span className="text-white text-xl">🔍</span>
+                </div>
+                <div>
+                  <div className="text-3xl font-bold text-white">
+                    {filteredUsers.length}
+                  </div>
+                  <div className="text-white text-sm font-medium">
+                    搜索结果
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-gradient-to-r from-pink-500 to-rose-500 rounded-2xl p-6">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center">
+                  <span className="text-white text-xl">✨</span>
+                </div>
+                <div>
+                  <div className="text-3xl font-bold text-white">
+                    {users.filter((u) => u.nickname).length}
+                  </div>
+                  <div className="text-white text-sm font-medium">
+                    有昵称成员
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-gradient-to-r from-orange-500 to-yellow-500 rounded-2xl p-6">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center">
+                  <span className="text-white text-xl">🌟</span>
+                </div>
+                <div>
+                  <div className="text-3xl font-bold text-white">
+                    {users.filter((u) => u.avatar).length}
+                  </div>
+                  <div className="text-white text-sm font-medium">
+                    有头像成员
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Enhanced User List */}
+          <div className="bg-white rounded-2xl border border-gray-300 shadow-lg p-8">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-2xl font-bold text-text-primary flex items-center gap-3">
+                <span className="text-2xl">👨‍👩‍👧‍👦</span>
+                团队成员
+                <span className="text-lg text-text-muted font-normal">
+                  ({filteredUsers.length})
+                </span>
+              </h2>
+
+              {searchTerm && (
+                <div className="flex items-center gap-2 px-4 py-2 bg-emerald-50 rounded-full border border-emerald-200">
+                  <span className="text-sm text-emerald-700">搜索:</span>
+                  <span className="text-sm font-medium text-emerald-800">
+                    "{searchTerm}"
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {filteredUsers.length === 0 ? (
+              <div className="text-center py-16">
+                <div className="w-24 h-24 mx-auto mb-6 bg-gradient-to-br from-gray-100 to-gray-200 rounded-full flex items-center justify-center">
+                  <span className="text-4xl">{searchTerm ? "🔍" : "👥"}</span>
+                </div>
+                <h3 className="text-xl font-semibold text-text-primary mb-3">
+                  {searchTerm ? "未找到匹配的成员" : "暂无成员"}
+                </h3>
+                <p className="text-text-muted max-w-md mx-auto">
+                  {searchTerm
+                    ? "请尝试调整搜索关键词，或者浏览所有成员"
+                    : "团队中还没有成员，请联系管理员添加成员"}
+                </p>
+                {searchTerm && (
+                  <button
+                    onClick={() => setSearchTerm("")}
+                    className="mt-4 btn-primary"
+                  >
+                    查看所有成员
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div
+                className={`${
+                  viewMode === "grid"
+                    ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+                    : "space-y-4"
+                }`}
+              >
+                {filteredUsers.map((user, index) => (
+                  <div
+                    key={user.id}
+                    onClick={() => onOpenProfile?.(user.id)}
+                    className={`group relative cursor-pointer transition-all duration-300 ${
+                      viewMode === "grid"
+                        ? "card-base p-6 hover-lift"
+                        : "flex items-center gap-4 p-4 bg-white rounded-2xl border border-gray-300 hover:border-emerald-300 hover:shadow-lg"
+                    }`}
+                    style={{
+                      animationDelay: `${index * 50}ms`,
+                    }}
+                  >
+                    {viewMode === "grid" ? (
+                      <>
+                        {/* Grid View */}
+                        <div className="flex flex-col items-center text-center space-y-4">
+                          <div className="relative">
+                            <div className="absolute inset-0 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-full blur opacity-0 group-hover:opacity-30 transition-opacity duration-300"></div>
+                            <div className="relative w-16 h-16 rounded-full overflow-hidden border-3 border-white shadow-lg group-hover:scale-110 transition-transform duration-300">
+                              {user.avatar ? (
+                                <img
+                                  src={user.avatar}
+                                  alt={user.name}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <div className="w-full h-full bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center text-white font-bold text-xl">
+                                  {user.name.slice(0, 1)}
+                                </div>
+                              )}
+                            </div>
+                            <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-green-500 rounded-full border-2 border-white flex items-center justify-center">
+                              <div className="w-2 h-2 bg-white rounded-full"></div>
+                            </div>
+                          </div>
+
+                          <div className="space-y-1">
+                            <h3 className="font-bold text-text-primary group-hover:text-emerald-600 transition-colors text-lg">
+                              {user.name}
+                            </h3>
+                            {user.nickname && (
+                              <p className="text-text-muted text-sm font-medium">
+                                @{user.nickname}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-2 text-xs text-text-muted group-hover:text-emerald-600 transition-colors">
+                            <svg
+                              className="w-4 h-4"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                              />
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                              />
+                            </svg>
+                            <span>查看详情</span>
+                          </div>
+                        </div>
+
+                        {/* Hover Effect */}
+                        <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 to-teal-500/5 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                      </>
+                    ) : (
+                      <>
+                        {/* List View */}
+                        <div className="relative">
+                          <div className="w-14 h-14 rounded-full overflow-hidden border-2 border-emerald-200 group-hover:border-emerald-400 transition-colors">
+                            {user.avatar ? (
+                              <img
+                                src={user.avatar}
+                                alt={user.name}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <div className="w-full h-full bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center text-white font-bold">
+                                {user.name.slice(0, 1)}
+                              </div>
+                            )}
+                          </div>
+                          <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-white"></div>
+                        </div>
+
+                        <div className="flex-1 min-w-0">
+                          <h3 className="font-bold text-text-primary group-hover:text-emerald-600 transition-colors text-lg">
+                            {user.name}
+                          </h3>
+                          {user.nickname && (
+                            <p className="text-text-muted text-sm font-medium">
+                              @{user.nickname}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2 text-emerald-600 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <span className="text-sm font-medium">查看详情</span>
+                          <svg
+                            className="w-5 h-5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M9 5l7 7-7 7"
+                            />
+                          </svg>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
 }
-
-
