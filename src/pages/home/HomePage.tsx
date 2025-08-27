@@ -54,6 +54,7 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
   const [selectedAchievement, setSelectedAchievement] =
     useState<Achievement | null>(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
+  const [likeStatusMap, setLikeStatusMap] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     const load = async () => {
@@ -70,6 +71,27 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
         } else {
           const data = await achievementService.listRecentGrants(10);
           setRecent(data);
+          
+          // 批量查询点赞状态（仅查询他人的成就）
+          if (user) {
+            const pairs = data
+              .filter(r => r.user.userId !== user.userId)
+              .map(r => ({ userId: r.user.userId, achievementId: r.achievement.id }));
+            
+            if (pairs.length > 0) {
+              try {
+                const likeStatuses = await achievementService.likeBatchStatus(pairs);
+                const statusMap: Record<string, boolean> = {};
+                likeStatuses.forEach(status => {
+                  const key = `${status.userId}-${status.achievementId}`;
+                  statusMap[key] = status.liked;
+                });
+                setLikeStatusMap(statusMap);
+              } catch (error) {
+                console.error('批量查询点赞状态失败:', error);
+              }
+            }
+          }
         }
       } catch (e) {
         const msg =
@@ -85,9 +107,16 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
   }, [showRecent]);
 
   // 处理成就点击
-  const handleAchievementClick = (achievement: Achievement) => {
-    setSelectedAchievement(achievement);
-    setIsDetailModalOpen(true);
+  const handleAchievementClick = async (achievement: Achievement | { id: number }) => {
+    try {
+      // 通过ID获取完整的成就信息，确保包含所有字段
+      const fullAchievement = await achievementService.getById(achievement.id);
+      setSelectedAchievement(fullAchievement);
+      setIsDetailModalOpen(true);
+    } catch (error) {
+      console.error('获取成就详情失败:', error);
+      showError('获取成就详情失败');
+    }
   };
 
   // 关闭成就详情弹窗
@@ -311,6 +340,7 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
                           style={{
                             color: getRarityStyle(r.achievement.rarity).color,
                           }}
+                          onClick={() => handleAchievementClick(r.achievement)}
                         >
                           {r.achievement.name}
                         </Text>
@@ -326,6 +356,7 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
                             targetUserId={r.user.userId}
                             achievementId={r.achievement.id}
                             initialCount={r.likeCount}
+                            initialLiked={likeStatusMap[`${r.user.userId}-${r.achievement.id}`] || false}
                           />
                         ) : (
                           <Space size="small">
@@ -556,33 +587,25 @@ function LikeButton({
   targetUserId,
   achievementId,
   initialCount = 0,
+  initialLiked = false,
   onLiked,
 }: {
   targetUserId: string;
   achievementId: number;
   initialCount?: number;
+  initialLiked?: boolean;
   onLiked?: (newCount: number) => void;
 }) {
-  const [liked, setLiked] = useState(false);
+  const [liked, setLiked] = useState(initialLiked);
   const [likeCount, setLikeCount] = useState<number | null>(
     initialCount ?? null
   );
   const [loading, setLoading] = useState(false);
 
-  // 初始加载：查询是否已点赞，若已点赞则禁用按钮
+  // 当initialLiked变化时更新状态
   useEffect(() => {
-    (async () => {
-      try {
-        const status = await achievementService.likeStatus(
-          targetUserId,
-          achievementId
-        );
-        if (status?.liked) setLiked(true);
-      } catch {
-        // ignore
-      }
-    })();
-  }, [targetUserId, achievementId]);
+    setLiked(initialLiked);
+  }, [initialLiked]);
 
   const onLike = async () => {
     if (liked || loading) return;

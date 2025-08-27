@@ -175,6 +175,12 @@ export const achievementService = {
   async likeStatus(userId: string, achievementId: number): Promise<{ liked: boolean }> {
     return api.get<{ liked: boolean }>(`/achievements/user/${userId}/${achievementId}/like/status`);
   },
+
+  // 批量查询点赞状态
+  async likeBatchStatus(pairs: Array<{ userId: string; achievementId: number }>): Promise<Array<{ userId: string; achievementId: number; liked: boolean }>> {
+    const response = await api.post<{ results: Array<{ userId: string; achievementId: number; liked: boolean }> }>('/achievements/like/status/batch', { pairs });
+    return response.results;
+  },
   async remove(id: number): Promise<null> {
     return api.delete<null>(`/achievements/${id}`);
   }

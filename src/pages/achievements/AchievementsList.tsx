@@ -7,7 +7,7 @@ import AchievementRevokeModal from './components/AchievementRevokeModal';
 import { authService, type UserInfo } from '../../services/auth';
 import AchievementEditModal from './components/AchievementEditModal';
 import AchievementCreateModal from './components/AchievementCreateModal';
-import { Table, Button, Input, Select, Space, Tooltip, Modal } from 'antd';
+import { Table, Button, Input, Select, Space, Tooltip, Popconfirm } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { 
   PlusOutlined, 
@@ -108,26 +108,17 @@ export default function AchievementsList() {
   };
 
   const onDelete = async (id: number, name: string) => {
-    Modal.confirm({
-      title: '确认删除成就',
-      content: `确认删除成就「${name}」？此操作不可恢复`,
-      okText: '删除',
-      okType: 'danger',
-      cancelText: '取消',
-      onOk: async () => {
-        try {
-          await achievementService.remove(id);
-          await fetchData();
-          showSuccess('成就删除成功');
-        } catch (err) {
-          if (err instanceof ApiError) {
-            showError(errorHandler.getUserFriendlyMessage(err));
-          } else {
-            showError((err as Error).message);
-          }
-        }
-      },
-    });
+    try {
+      await achievementService.remove(id);
+      await fetchData();
+      showSuccess('成就删除成功');
+    } catch (err) {
+      if (err instanceof ApiError) {
+        showError(errorHandler.getUserFriendlyMessage(err));
+      } else {
+        showError((err as Error).message);
+      }
+    }
   };
 
   useEffect(() => {
@@ -303,15 +294,23 @@ export default function AchievementsList() {
             </Button>
           )}
           {(currentUser?.permissions?.includes('achievement:delete') ?? false) && (
-            <Button 
-              danger
-              size="small"
-              icon={<DeleteOutlined />}
-              style={{ borderRadius: '6px' }}
-              onClick={() => onDelete(item.id, item.name)}
+            <Popconfirm
+              title="确认删除成就"
+              description={`确认删除成就「${item.name}」？此操作不可恢复`}
+              onConfirm={() => onDelete(item.id, item.name)}
+              okText="删除"
+              cancelText="取消"
+              okType="danger"
             >
-              删除
-            </Button>
+              <Button 
+                danger
+                size="small"
+                icon={<DeleteOutlined />}
+                style={{ borderRadius: '6px' }}
+              >
+                删除
+              </Button>
+            </Popconfirm>
           )}
         </Space>
       )

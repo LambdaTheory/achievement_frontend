@@ -28,12 +28,28 @@ import {
 } from "@ant-design/icons";
 import dayjs, { Dayjs } from "dayjs";
 import { api } from "@/utils/api";
-import { userService } from "@/services/users";
+// import { userService } from "@/services/users"; // 不再需要，接口已返回用户信息
 import { achievementService, type Achievement } from "@/services/achievements";
 import AchievementDetailModal from "@/components/AchievementDetailModal";
 
 const { RangePicker } = DatePicker;
 const { Option } = Select;
+
+interface UserDetails {
+  userId: string;
+  name: string;
+  nickname?: string | null;
+  avatarUrl?: string | null;
+}
+
+interface AchievementDetails {
+  id: number;
+  name: string;
+  iconUrl?: string | null;
+  description: string;
+  rarity: string;
+  category: string;
+}
 
 interface AuditLogItem {
   id: number;
@@ -49,6 +65,9 @@ interface AuditLogItem {
   targetUserId?: string | null;
   targetUserName?: string | null;
   operateTime: string;
+  user?: UserDetails;
+  targetUserDetails?: UserDetails;
+  achievementDetails?: AchievementDetails;
 }
 
 interface AuditLogResp {
@@ -104,32 +123,26 @@ export default function OperationLogsPage({ onOpenProfile }: OperationLogsPagePr
       setData(resp.items || []);
       setTotal(resp.pagination?.total || 0);
       
-      // 批量获取成就稀有度信息
-      const achievementIds = (resp.items || [])
-        .filter(item => item.achievementId)
-        .map(item => item.achievementId!)
-        .filter((id, index, arr) => arr.indexOf(id) === index); // 去重
+      // 从接口返回的数据中提取成就稀有度信息
+      const newRarities: Record<number, string> = {};
+      (resp.items || []).forEach(item => {
+        if (item.achievementDetails && item.achievementId) {
+          newRarities[item.achievementId] = item.achievementDetails.rarity;
+        }
+      });
+      setAchievementRarities(prev => ({ ...prev, ...newRarities }));
       
-      if (achievementIds.length > 0) {
-        const rarityPromises = achievementIds.map(async (id) => {
-          try {
-            const achievement = await achievementService.getById(id);
-            return { id, rarity: achievement.rarity };
-          } catch {
-            return { id, rarity: null };
-          }
-        });
-        
-        const rarityResults = await Promise.all(rarityPromises);
-        const newRarities: Record<number, string> = {};
-        rarityResults.forEach(({ id, rarity }) => {
-          if (rarity && typeof rarity === 'string') {
-            newRarities[id] = rarity;
-          }
-        });
-        
-        setAchievementRarities(prev => ({ ...prev, ...newRarities }));
-      }
+      // 从接口返回的数据中提取用户头像信息
+      const newAvatars: Record<string, string> = {};
+      (resp.items || []).forEach(item => {
+        if (item.user && item.operator) {
+          newAvatars[item.operator] = item.user.avatarUrl || "";
+        }
+        if (item.targetUserDetails && item.targetUserId) {
+          newAvatars[item.targetUserId] = item.targetUserDetails.avatarUrl || "";
+        }
+      });
+      setUserAvatars(prev => ({ ...prev, ...newAvatars }));
     } finally {
       setLoading(false);
     }
@@ -249,22 +262,13 @@ export default function OperationLogsPage({ onOpenProfile }: OperationLogsPagePr
     }
   };
 
-  // 获取用户头像URL
+  // 获取用户头像URL（已从接口数据中获取，此函数保留用于兼容性）
   const fetchUserAvatar = async (userId: string) => {
     if (userAvatars[userId]) {
       return userAvatars[userId];
     }
-
-    try {
-      const user = await userService.getUserById(userId);
-      const avatarUrl = user.avatar || "";
-      setUserAvatars((prev) => ({ ...prev, [userId]: avatarUrl }));
-      return avatarUrl;
-    } catch {
-      // 如果获取失败，缓存空字符串避免重复请求
-      setUserAvatars((prev) => ({ ...prev, [userId]: "" }));
-      return "";
-    }
+    // 如果没有缓存的头像信息，返回空字符串
+    return "";
   };
 
   const getUserAvatar = (
@@ -305,18 +309,26 @@ export default function OperationLogsPage({ onOpenProfile }: OperationLogsPagePr
   };
 
   // 获取成就详情
-  const handleAchievementClick = async (achievementId: number) => {
+  const handleAchievementClick = async (achievementId: number, achievementDetails?: AchievementDetails) => {
     try {
-      const achievement = await achievementService.getById(achievementId);
+      // 如果已有成就详情，直接使用；否则从API获取
+      let achievement: Achievement;
+      if (achievementDetails) {
+        achievement = {
+          id: achievementDetails.id,
+          name: achievementDetails.name,
+          description: achievementDetails.description,
+          rarity: achievementDetails.rarity,
+          category: achievementDetails.category,
+          iconUrl: achievementDetails.iconUrl,
+          grantType: 'manual' // 默认值
+        };
+      } else {
+        achievement = await achievementService.getById(achievementId);
+      }
+      
       setSelectedAchievement(achievement);
       setIsDetailModalOpen(true);
-      // 缓存成就稀有度信息
-      if (achievement.rarity && typeof achievement.rarity === 'string') {
-        setAchievementRarities(prev => ({
-          ...prev,
-          [achievementId]: achievement.rarity as string
-        }));
-      }
     } catch (error) {
       console.error('获取成就详情失败:', error);
     }
@@ -558,11 +570,13 @@ export default function OperationLogsPage({ onOpenProfile }: OperationLogsPagePr
                       <span 
                          className="text-xs cursor-pointer hover:underline font-medium"
                          style={{ 
-                           color: achievementRarities[record.achievementId!] 
-                             ? getRarityColor(achievementRarities[record.achievementId!]) 
-                             : getRarityColor('common') // 默认普通稀有度颜色
+                           color: record.achievementDetails?.rarity
+                             ? getRarityColor(record.achievementDetails.rarity)
+                             : (achievementRarities[record.achievementId!] 
+                               ? getRarityColor(achievementRarities[record.achievementId!]) 
+                               : getRarityColor('common'))
                          }}
-                         onClick={() => handleAchievementClick(record.achievementId!)}
+                         onClick={() => handleAchievementClick(record.achievementId!, record.achievementDetails)}
                        >
                          {record.achievementName}
                        </span>

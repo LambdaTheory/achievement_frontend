@@ -72,31 +72,21 @@ export default function UserAchievementShowcase({
           });
         setLikeCountMap(map);
 
-        // 如果是查看他人主页且当前用户已登录，加载点赞状态
+        // 如果是查看他人主页且当前用户已登录，批量加载点赞状态
         if (propUserId && me?.userId && me.userId !== propUserId) {
           try {
-            const likeStatusPromises = owned
+            const pairs = owned
               .filter((u) => u.status === "active")
-              .map(async (u) => {
-                try {
-                  const status = await achievementService.likeStatus(
-                    propUserId,
-                    u.achievementId
-                  );
-                  return {
-                    achievementId: u.achievementId,
-                    liked: status?.liked || false,
-                  };
-                } catch {
-                  return { achievementId: u.achievementId, liked: false };
-                }
+              .map((u) => ({ userId: propUserId, achievementId: u.achievementId }));
+            
+            if (pairs.length > 0) {
+              const likeStatuses = await achievementService.likeBatchStatus(pairs);
+              likeStatuses.forEach((status) => {
+                statusMap[status.achievementId] = status.liked;
               });
-            const likeStatuses = await Promise.all(likeStatusPromises);
-            likeStatuses.forEach(({ achievementId, liked }) => {
-              statusMap[achievementId] = liked;
-            });
-          } catch {
-            // ignore errors
+            }
+          } catch (error) {
+            console.error('批量查询点赞状态失败:', error);
           }
         }
         setLikeStatusMap(statusMap);
@@ -160,12 +150,17 @@ export default function UserAchievementShowcase({
 
   const showcaseDisplayed: ShowcaseItem[] = useMemo(() => {
     // 按服务端排序（display_order），全部为 owned
-    const items: ShowcaseItem[] = userDisplayed.map((ua) => ({
-      achievement: ua.achievement,
-      owned: true,
-    }));
+    // 为确保数据完整性，从 allAchievements 中获取完整的成就信息
+    const items: ShowcaseItem[] = userDisplayed.map((ua) => {
+      // 从 allAchievements 中找到对应的完整成就信息
+      const fullAchievement = allAchievements.find(a => a.id === ua.achievementId);
+      return {
+        achievement: fullAchievement || ua.achievement, // 优先使用完整信息，回退到原始数据
+        owned: true,
+      };
+    });
     return items;
-  }, [userDisplayed]);
+  }, [userDisplayed, allAchievements]);
 
   const showcase: ShowcaseItem[] = useMemo(() => {
     if (!showDisplayedOnly) return showcaseAll;
