@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { userService, type User } from "@/services/users";
 import { ArrowLeftOutlined } from '@ant-design/icons';
 import { ApiError, errorHandler } from "@/utils/api";
+import { showError } from "@/utils/notification";
 import UserAchievementShowcase from "@/components/UserAchievementShowcase";
 import { api } from "@/utils/api";
 import { authService, type UserInfo } from "@/services/auth";
@@ -233,7 +234,7 @@ export default function ProfilePage({ userId, onBackToContacts }: { userId: stri
                       e instanceof ApiError
                         ? errorHandler.getUserFriendlyMessage(e)
                         : (e as Error).message;
-                    alert(msg);
+                    showError(msg);
                   } finally {
                     setLikeLoading(false);
                   }

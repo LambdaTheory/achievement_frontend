@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useOutlet } from 'react-router-dom'
-import { Typography } from 'antd'
+import { Typography, notification } from 'antd'
+import { setGlobalNotificationApi } from '@/utils/notification'
 import AchievementsList from './pages/achievements/AchievementsList'
 import HomePage from './pages/home/HomePage'
 import Contacts from './pages/contacts/Contacts'
@@ -16,6 +17,7 @@ import PermissionCenterPage from './pages/permission-center/PermissionCenterPage
 import OperationLogsPage from './pages/operation-logs/OperationLogsPage'
 
 function App() {
+  const [api, contextHolder] = notification.useNotification()
   const [selected, setSelected] = useState<NavKey>('home')
   const [profileUserId, setProfileUserId] = useState<string | null>(null)
   const [me, setMe] = useState<UserInfo | null>(null)
@@ -23,6 +25,11 @@ function App() {
   const [showAssignAdmin, setShowAssignAdmin] = useState(false)
   const outlet = useOutlet()
   const navigate = useNavigate()
+
+  // 设置全局通知 API
+  useEffect(() => {
+    setGlobalNotificationApi(api)
+  }, [api])
 
   useEffect(() => {
     const load = async () => {
@@ -112,19 +119,22 @@ function App() {
   }
 
   return (
-    <AdminLayout
-      selected={selected}
-      onNavigate={handleNavigate}
-      userName={me.name}
-      userRoles={me.roles}
-    >
-      {outlet ?? content}
-      <AdminAssignmentModal
-        isOpen={showAssignAdmin}
-        onClose={() => setShowAssignAdmin(false)}
-        onSuccess={() => setShowAssignAdmin(false)}
-      />
-    </AdminLayout>
+    <>
+      {contextHolder}
+      <AdminLayout
+        selected={selected}
+        onNavigate={handleNavigate}
+        userName={me.name}
+        userRoles={me.roles}
+      >
+        {outlet ?? content}
+        <AdminAssignmentModal
+          isOpen={showAssignAdmin}
+          onClose={() => setShowAssignAdmin(false)}
+          onSuccess={() => setShowAssignAdmin(false)}
+        />
+      </AdminLayout>
+    </>
   )
 }
 

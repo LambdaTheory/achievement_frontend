@@ -20,6 +20,7 @@ import {
 import { achievementService, type Achievement } from "@/services/achievements";
 import { authService, type UserInfo } from "@/services/auth";
 import { ApiError, errorHandler } from "@/utils/api";
+import { showError } from "@/utils/notification";
 import AchievementDetailModal from "@/components/AchievementDetailModal";
 
 const { Title, Text } = Typography;
@@ -50,7 +51,8 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
   const [error, setError] = useState<string | null>(null);
   const [showRecent, setShowRecent] = useState(false);
   const [currentUser, setCurrentUser] = useState<UserInfo | null>(null);
-  const [selectedAchievement, setSelectedAchievement] = useState<Achievement | null>(null);
+  const [selectedAchievement, setSelectedAchievement] =
+    useState<Achievement | null>(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
   useEffect(() => {
@@ -61,7 +63,7 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
         // 获取当前用户信息
         const user = await authService.getCurrentUser().catch(() => null);
         setCurrentUser(user);
-        
+
         if (!showRecent) {
           const data = await achievementService.listGroupedByRarity();
           setGroups(data);
@@ -145,38 +147,38 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
   // 根据稀有度获取颜色和标签
   const getRarityStyle = (rarity?: string | null) => {
     switch (rarity?.toLowerCase()) {
-      case 'legendary':
-      case '传奇':
+      case "legendary":
+      case "传奇":
         return {
-          color: '#fa8c16',
-          label: '传奇',
-          bgColor: '#fff7e6',
-          borderColor: '#ffd591'
+          color: "#fa8c16",
+          label: "传奇",
+          bgColor: "#fff7e6",
+          borderColor: "#ffd591",
         };
-      case 'epic':
-      case '史诗':
+      case "epic":
+      case "史诗":
         return {
-          color: '#722ed1',
-          label: '史诗',
-          bgColor: '#f9f0ff',
-          borderColor: '#d3adf7'
+          color: "#722ed1",
+          label: "史诗",
+          bgColor: "#f9f0ff",
+          borderColor: "#d3adf7",
         };
-      case 'rare':
-      case '稀有':
+      case "rare":
+      case "稀有":
         return {
-          color: '#1890ff',
-          label: '稀有',
-          bgColor: '#e6f7ff',
-          borderColor: '#91d5ff'
+          color: "#1890ff",
+          label: "稀有",
+          bgColor: "#e6f7ff",
+          borderColor: "#91d5ff",
         };
-      case 'common':
-      case '普通':
+      case "common":
+      case "普通":
       default:
         return {
-          color: '#52c41a',
-          label: '普通',
-          bgColor: '#f6ffed',
-          borderColor: '#b7eb8f'
+          color: "#52c41a",
+          label: "普通",
+          bgColor: "#f6ffed",
+          borderColor: "#b7eb8f",
         };
     }
   };
@@ -260,7 +262,7 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
                   }
                   title={
                     <div className="flex items-center gap-2">
-                      <div 
+                      <div
                         className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 rounded px-1 py-0.5 transition-colors"
                         onClick={() => onOpenProfile?.(r.user.userId)}
                       >
@@ -275,27 +277,40 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
                         >
                           {!r.user.avatarUrl && r.user.name.slice(0, 1)}
                         </Avatar>
-                        <Text strong className="text-blue-600 hover:text-blue-800 transition-colors">{r.user.name}</Text>
+                        <Text
+                          strong
+                          className="text-blue-600 hover:text-blue-800 transition-colors"
+                        >
+                          {r.user.name}
+                        </Text>
                       </div>
                       <Text type="secondary">获得了成就</Text>
-                      <div className="flex items-center gap-1">
-                        <Badge 
-                           count={`【${getRarityStyle(r.achievement.rarity).label}】`}
-                           style={{ 
-                             backgroundColor: getRarityStyle(r.achievement.rarity).color,
-                             color: 'white',
-                             fontSize: '12px',
-                             height: '20px',
-                             lineHeight: '20px',
-                             borderRadius: '10px',
-                             padding: '0 8px',
-                             fontWeight: 'bold'
-                           }}
-                         />
-                        <Text 
+                      <div
+                        className="flex items-center gap-1 cursor-pointer"
+                        onClick={() =>
+                          handleAchievementClick(r.achievement as Achievement)
+                        }
+                      >
+                        <Badge
+                          count={getRarityStyle(r.achievement.rarity).label}
+                          style={{
+                            backgroundColor: getRarityStyle(
+                              r.achievement.rarity
+                            ).color,
+                            color: "white",
+                            fontSize: "12px",
+                            height: "20px",
+                            lineHeight: "20px",
+                            borderRadius: "10px",
+                            padding: "0 8px",
+                            fontWeight: "bold",
+                          }}
+                        />
+                        <Text
                           className="font-medium cursor-pointer hover:underline transition-colors"
-                          style={{ color: getRarityStyle(r.achievement.rarity).color }}
-                          onClick={() => handleAchievementClick(r.achievement as Achievement)}
+                          style={{
+                            color: getRarityStyle(r.achievement.rarity).color,
+                          }}
                         >
                           {r.achievement.name}
                         </Text>
@@ -329,7 +344,8 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
                   }
                 />
               </List.Item>
-            )}          />
+            )}
+          />
         )
       ) : null}
 
@@ -479,7 +495,7 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
                             <Tooltip title="有效期" key="validity">
                               <Text
                                 type="secondary"
-                                className="text-xs flex items-center gap-1"
+                                className="text-xs flex items-center gap-1 px-2 py-1"
                               >
                                 <CalendarOutlined
                                   style={{ fontSize: "10px" }}
@@ -536,21 +552,31 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
 }
 
 // 点赞按钮组件
-function LikeButton({ targetUserId, achievementId, initialCount = 0, onLiked }: { 
-  targetUserId: string; 
-  achievementId: number; 
-  initialCount?: number; 
-  onLiked?: (newCount: number) => void 
+function LikeButton({
+  targetUserId,
+  achievementId,
+  initialCount = 0,
+  onLiked,
+}: {
+  targetUserId: string;
+  achievementId: number;
+  initialCount?: number;
+  onLiked?: (newCount: number) => void;
 }) {
   const [liked, setLiked] = useState(false);
-  const [likeCount, setLikeCount] = useState<number | null>(initialCount ?? null);
+  const [likeCount, setLikeCount] = useState<number | null>(
+    initialCount ?? null
+  );
   const [loading, setLoading] = useState(false);
 
   // 初始加载：查询是否已点赞，若已点赞则禁用按钮
   useEffect(() => {
     (async () => {
       try {
-        const status = await achievementService.likeStatus(targetUserId, achievementId);
+        const status = await achievementService.likeStatus(
+          targetUserId,
+          achievementId
+        );
         if (status?.liked) setLiked(true);
       } catch {
         // ignore
@@ -562,12 +588,15 @@ function LikeButton({ targetUserId, achievementId, initialCount = 0, onLiked }: 
     if (liked || loading) return;
     setLoading(true);
     try {
-      const res = await achievementService.likeColleagueAchievement(targetUserId, achievementId);
+      const res = await achievementService.likeColleagueAchievement(
+        targetUserId,
+        achievementId
+      );
       setLiked(res.liked);
       setLikeCount(res.likeCount);
       if (onLiked) onLiked(res.likeCount);
     } catch (e: any) {
-      alert(e?.message || '点赞失败');
+      showError(e?.message || "点赞失败");
     } finally {
       setLoading(false);
     }
@@ -578,15 +607,17 @@ function LikeButton({ targetUserId, achievementId, initialCount = 0, onLiked }: 
       onClick={onLike}
       disabled={liked || loading}
       className={`px-3 py-1 rounded-full text-xs font-medium transition-all duration-200 transform hover:scale-105 ${
-        liked 
-          ? 'bg-gray-100 text-gray-500 cursor-not-allowed' 
-          : 'bg-gradient-to-r from-blue-500 to-purple-500 text-white hover:from-blue-600 hover:to-purple-600 shadow-md hover:shadow-lg'
+        liked
+          ? "bg-gray-100 text-gray-500 cursor-not-allowed"
+          : "bg-gradient-to-r from-blue-500 to-purple-500 text-white hover:from-blue-600 hover:to-purple-600 shadow-md hover:shadow-lg"
       }`}
-      title={liked ? '已点赞' : '为该成就点赞'}
+      title={liked ? "已点赞" : "为该成就点赞"}
     >
       <span className="flex items-center gap-1">
-        <span>{liked ? '💖' : '🤍'}</span>
-        <span>{liked ? `已赞${likeCount != null ? `(${likeCount})` : ''}` : '点赞'}</span>
+        <span>{liked ? "💖" : "🤍"}</span>
+        <span>
+          {liked ? `已赞${likeCount != null ? `(${likeCount})` : ""}` : "点赞"}
+        </span>
       </span>
     </button>
   );

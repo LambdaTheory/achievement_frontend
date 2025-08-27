@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ApiError, errorHandler } from '@/utils/api';
+import { showError } from '@/utils/notification';
 import { selfReportService } from '@/services/selfReports';
 import MarkdownView from '@/components/MarkdownView';
 import { Table, Avatar, Button, Space } from 'antd';
@@ -55,7 +56,7 @@ export default function SelfReportReviewList() {
       await load(page);
     } catch (e) {
       const msg = e instanceof ApiError ? errorHandler.getUserFriendlyMessage(e) : (e as Error).message;
-      alert(msg);
+      showError(msg);
     }
   };
 

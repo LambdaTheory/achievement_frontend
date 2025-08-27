@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Input, Select, Table, Tag, message, Popconfirm } from 'antd';
+import { Button, Input, Select, Table, Tag, Popconfirm } from 'antd';
+import { showError, showSuccess } from '@/utils/notification';
 import { userService, type User } from '@/services/users';
 
 export default function PermissionCenterPage() {
@@ -15,7 +16,7 @@ export default function PermissionCenterPage() {
       const list = await userService.getAllUsers();
       setUsers(list);
     } catch (e) {
-      message.error('加载用户失败');
+      showError('加载用户失败');
     } finally {
       setLoading(false);
     }
@@ -37,11 +38,11 @@ export default function PermissionCenterPage() {
   const grantAdmin = async (userId: string) => {
     try {
       await userService.assignRole({ userId, roleType: 'admin' });
-      message.success('已授予管理员');
+      showSuccess('已授予管理员');
       setRefreshing(true);
       await fetchUsers();
     } catch (e: any) {
-      message.error(e?.message || '授予管理员失败');
+      showError(e?.message || '授予管理员失败');
     } finally {
       setRefreshing(false);
     }
@@ -51,11 +52,11 @@ export default function PermissionCenterPage() {
     try {
       const { api } = await import('@/utils/api');
       await api.delete(`/permissions/user/${encodeURIComponent(userId)}/roles/${encodeURIComponent('admin')}`);
-      message.success('已收回管理员');
+      showSuccess('已收回管理员');
       setRefreshing(true);
       await fetchUsers();
     } catch (e: any) {
-      message.error(e?.message || '收回管理员失败');
+      showError(e?.message || '收回管理员失败');
     } finally {
       setRefreshing(false);
     }

@@ -12,6 +12,7 @@ import {
   type UserAchievement,
 } from "../../../services/achievements";
 import { ApiError, errorHandler } from "../../../utils/api";
+import { showError } from "../../../utils/notification";
 
 interface AchievementRevokeModalProps {
   isOpen: boolean;
@@ -34,7 +35,6 @@ export default function AchievementRevokeModal({
 
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   // byUser
   const [users, setUsers] = useState<User[]>([]);
@@ -86,14 +86,13 @@ export default function AchievementRevokeModal({
   const loadUsers = async () => {
     try {
       setLoading(true);
-      setError(null);
       const allUsers = await userService.getAllUsers();
       setUsers(allUsers);
     } catch (err) {
       console.error("Load users error:", err);
       if (err instanceof ApiError)
-        setError(errorHandler.getUserFriendlyMessage(err));
-      else setError((err as Error).message);
+        showError(errorHandler.getUserFriendlyMessage(err));
+      else showError((err as Error).message);
     } finally {
       setLoading(false);
     }
@@ -111,14 +110,13 @@ export default function AchievementRevokeModal({
   const loadUserAchievements = async (userId: string) => {
     try {
       setLoading(true);
-      setError(null);
       const list = await achievementService.getUserAchievements(userId);
       setUserAchievements(list.filter((ua) => ua.status === "active"));
     } catch (err) {
       console.error("Load user achievements error:", err);
       if (err instanceof ApiError)
-        setError(errorHandler.getUserFriendlyMessage(err));
-      else setError((err as Error).message);
+        showError(errorHandler.getUserFriendlyMessage(err));
+      else showError((err as Error).message);
     } finally {
       setLoading(false);
     }
@@ -127,7 +125,6 @@ export default function AchievementRevokeModal({
   const loadHolders = async (achievementId: number) => {
     try {
       setLoading(true);
-      setError(null);
       const list = await achievementService.getUsersWithAchievement(
         achievementId
       );
@@ -135,8 +132,8 @@ export default function AchievementRevokeModal({
     } catch (err) {
       console.error("Load holders error:", err);
       if (err instanceof ApiError)
-        setError(errorHandler.getUserFriendlyMessage(err));
-      else setError((err as Error).message);
+        showError(errorHandler.getUserFriendlyMessage(err));
+      else showError((err as Error).message);
     } finally {
       setLoading(false);
     }
@@ -144,31 +141,37 @@ export default function AchievementRevokeModal({
 
   const revokeAchievement = async (achievement: Achievement) => {
     if (!selectedUserId) {
-      setError("请先选择用户");
+      showError("请先选择用户");
       return;
     }
     try {
       setSubmitting(true);
-      setError(null);
       const resp = await achievementService.revoke(achievement.id, [
         selectedUserId,
       ]);
       const failed = resp.results.filter((r) => !r.success);
+      const success = resp.results.filter((r) => r.success);
+      
+      // 刷新用户成就列表
+      await loadUserAchievements(selectedUserId);
+      
       if (failed.length > 0) {
-        setError(
+        showError(
           `收回失败：${failed
             .map((f) => `${f.userId}:${f.reason || "失败"}`)
             .join(", ")}`
         );
-      } else {
-        await loadUserAchievements(selectedUserId);
+      }
+      
+      // 只要有成功的操作就调用 onSuccess 刷新外部列表
+      if (success.length > 0) {
         onSuccess();
       }
     } catch (err) {
       console.error("Revoke achievement error:", err);
       if (err instanceof ApiError)
-        setError(errorHandler.getUserFriendlyMessage(err));
-      else setError((err as Error).message);
+        showError(errorHandler.getUserFriendlyMessage(err));
+      else showError((err as Error).message);
     } finally {
       setSubmitting(false);
     }
@@ -176,38 +179,43 @@ export default function AchievementRevokeModal({
 
   const batchRevokeByAchievement = async () => {
     if (!selectedAchievementId) {
-      setError("请先选择成就");
+      showError("请先选择成就");
       return;
     }
     if (selectedHolderIds.length === 0) {
-      setError("请至少选择一个用户");
+      showError("请至少选择一个用户");
       return;
     }
     try {
       setSubmitting(true);
-      setError(null);
       const resp = await achievementService.revoke(
         selectedAchievementId,
         selectedHolderIds
       );
       const failed = resp.results.filter((r) => !r.success);
+      const success = resp.results.filter((r) => r.success);
+      
+      // 刷新持有者列表
+      await loadHolders(selectedAchievementId);
+      setSelectedHolderIds([]);
+      
       if (failed.length > 0) {
-        setError(
+        showError(
           `部分失败：${failed
             .map((f) => `${f.userId}:${f.reason || "失败"}`)
             .join(", ")}`
         );
-      } else {
-        // 刷新持有者
-        await loadHolders(selectedAchievementId);
-        setSelectedHolderIds([]);
+      }
+      
+      // 只要有成功的操作就调用 onSuccess 刷新外部列表
+      if (success.length > 0) {
         onSuccess();
       }
     } catch (err) {
       console.error("Batch revoke error:", err);
       if (err instanceof ApiError)
-        setError(errorHandler.getUserFriendlyMessage(err));
-      else setError((err as Error).message);
+        showError(errorHandler.getUserFriendlyMessage(err));
+      else showError((err as Error).message);
     } finally {
       setSubmitting(false);
     }
@@ -330,30 +338,6 @@ export default function AchievementRevokeModal({
             </div>
           </div>
         </Space>
-      ),
-    },
-    {
-      title: "操作",
-      key: "action",
-      width: 80,
-      render: (_: any) => (
-        <Button
-          type="primary"
-          danger
-          size="small"
-          disabled={submitting}
-          onClick={() => {
-            const achievement = allAchievements.find(
-              (a) => a.id === selectedAchievementId
-            );
-            if (achievement) {
-              revokeAchievement(achievement);
-            }
-          }}
-          loading={submitting}
-        >
-          收回
-        </Button>
       ),
     },
   ];
@@ -623,17 +607,6 @@ export default function AchievementRevokeModal({
         body: { padding: "24px" },
       }}
     >
-      {error && (
-        <Alert
-          message={error}
-          type="error"
-          showIcon
-          style={{ marginBottom: 24 }}
-          closable
-          onClose={() => setError(null)}
-        />
-      )}
-
       <Tabs
         activeKey={activeTab}
         onChange={(key) => setActiveTab(key as TabKey)}

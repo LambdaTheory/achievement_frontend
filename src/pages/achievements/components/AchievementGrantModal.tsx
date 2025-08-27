@@ -10,9 +10,9 @@ import {
   Tag,
   Radio,
   Spin,
-  message,
   Tabs,
 } from "antd";
+import { showError, showSuccess } from "../../../utils/notification";
 import { UserOutlined, TrophyOutlined, SendOutlined } from "@ant-design/icons";
 import { userService, type User } from "../../../services/users";
 import {
@@ -41,7 +41,6 @@ export default function AchievementGrantModal({
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [notifying, setNotifying] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const [users, setUsers] = useState<User[]>([]);
   const [achievements, setAchievements] = useState<Achievement[]>([]);
@@ -55,6 +54,12 @@ export default function AchievementGrantModal({
     number | null
   >(null);
   const [activeTab, setActiveTab] = useState<string>("all");
+  const [confirmModalOpen, setConfirmModalOpen] = useState(false);
+  const [pendingAchievementId, setPendingAchievementId] = useState<
+    number | null
+  >(null);
+  const [pendingAchievementName, setPendingAchievementName] =
+    useState<string>("");
 
   const hasPermission = useMemo(
     () => currentUserPermissions?.includes(REQUIRE_PERMISSION),
@@ -71,7 +76,6 @@ export default function AchievementGrantModal({
   const loadData = async () => {
     try {
       setLoading(true);
-      setError(null);
       const [allUsers, allAchievements] = await Promise.all([
         userService.getAllUsers(),
         achievementService.list(),
@@ -81,35 +85,43 @@ export default function AchievementGrantModal({
     } catch (err) {
       console.error("Load grant modal data error:", err);
       if (err instanceof ApiError)
-        setError(errorHandler.getUserFriendlyMessage(err));
-      else setError((err as Error).message);
+        showError(errorHandler.getUserFriendlyMessage(err));
+      else showError((err as Error).message);
     } finally {
       setLoading(false);
     }
   };
 
-  const grantToUsers = async (achievementId: number) => {
+  const showConfirmModal = (achievementId: number, achievementName: string) => {
+    if (selectedUserIds.length === 0) {
+      showError("请先选择要授予的用户");
+      return;
+    }
+    setPendingAchievementId(achievementId);
+    setPendingAchievementName(achievementName);
+    setConfirmModalOpen(true);
+  };
+
+  const grantToUsers = async () => {
+    if (!pendingAchievementId) return;
+
     try {
-      if (selectedUserIds.length === 0) {
-        setError("请先选择要授予的用户");
-        return;
-      }
       setSubmitting(true);
-      setError(null);
+      setConfirmModalOpen(false);
       const res = await achievementService.grant(
-        achievementId,
+        pendingAchievementId,
         selectedUserIds
       );
       const failed = res.results.filter((r) => !r.success);
       if (failed.length > 0) {
-        setError(
+        showError(
           `部分失败：${failed
             .map((f) => `${f.userId}:${f.reason || "失败"}`)
             .join(", ")}`
         );
       } else {
         // 发放成功 → 打开群组选择器
-        setGrantedAchievementId(achievementId);
+        setGrantedAchievementId(pendingAchievementId);
         setChatPickerOpen(true);
         // 预加载群列表
         try {
@@ -129,8 +141,8 @@ export default function AchievementGrantModal({
     } catch (err) {
       console.error("Grant achievement error:", err);
       if (err instanceof ApiError)
-        setError(errorHandler.getUserFriendlyMessage(err));
-      else setError((err as Error).message);
+        showError(errorHandler.getUserFriendlyMessage(err));
+      else showError((err as Error).message);
     } finally {
       setSubmitting(false);
     }
@@ -266,16 +278,7 @@ export default function AchievementGrantModal({
         body: { padding: "24px" },
       }}
     >
-      {error && (
-        <Alert
-          message={error}
-          type="error"
-          showIcon
-          style={{ marginBottom: 24 }}
-          closable
-          onClose={() => setError(null)}
-        />
-      )}
+
 
       <div
         style={{
@@ -463,7 +466,12 @@ export default function AchievementGrantModal({
                               disabled={
                                 submitting || selectedUserIds.length === 0
                               }
-                              onClick={() => grantToUsers(achievement.id)}
+                              onClick={() =>
+                                showConfirmModal(
+                                  achievement.id,
+                                  achievement.name
+                                )
+                              }
                               loading={submitting}
                               style={{
                                 borderRadius: "8px",
@@ -534,7 +542,10 @@ export default function AchievementGrantModal({
           if (notifying) return;
           setChatPickerOpen(false);
           onSuccess();
-          onClose();
+          // 不关闭主弹窗，重置选择状态
+          setSelectedUserIds([]);
+          setPendingAchievementId(null);
+          setPendingAchievementName("");
         }}
         footer={[
           <Button
@@ -544,7 +555,10 @@ export default function AchievementGrantModal({
               if (notifying) return;
               setChatPickerOpen(false);
               onSuccess();
-              onClose();
+              // 不关闭主弹窗，重置选择状态
+              setSelectedUserIds([]);
+              setPendingAchievementId(null);
+              setPendingAchievementName("");
             }}
           >
             {notifying ? "请稍候..." : "跳过"}
@@ -568,16 +582,19 @@ export default function AchievementGrantModal({
                     tpl?.id,
                     selectedChatId
                   );
-                  message.success("群组通知发送成功");
+                  showSuccess("群组通知发送成功");
                 }
               } catch (e) {
                 console.warn("发送群通知失败：", e);
-                message.error("群组通知发送失败");
+                showError("群组通知发送失败");
               } finally {
                 setNotifying(false);
                 setChatPickerOpen(false);
                 onSuccess();
-                onClose();
+                // 不关闭主弹窗，重置选择状态
+                setSelectedUserIds([]);
+                setPendingAchievementId(null);
+                setPendingAchievementName("");
               }
             }}
           >
@@ -663,6 +680,104 @@ export default function AchievementGrantModal({
             </div>
           </Radio.Group>
         )}
+      </Modal>
+
+      {/* 二次确认弹窗 */}
+      <Modal
+        title={
+          <Space>
+            <TrophyOutlined />
+            确认发放成就
+          </Space>
+        }
+        open={confirmModalOpen}
+        onCancel={() => {
+          setConfirmModalOpen(false);
+          setPendingAchievementId(null);
+          setPendingAchievementName("");
+        }}
+        footer={[
+          <Button
+            key="cancel"
+            onClick={() => {
+              setConfirmModalOpen(false);
+              setPendingAchievementId(null);
+              setPendingAchievementName("");
+            }}
+          >
+            取消
+          </Button>,
+          <Button
+            key="confirm"
+            type="primary"
+            danger
+            loading={submitting}
+            onClick={grantToUsers}
+          >
+            确认发放
+          </Button>,
+        ]}
+        width={500}
+      >
+        <div style={{ padding: "20px 0" }}>
+          <Alert
+            message="请确认发放操作"
+            description={
+              <div style={{ marginTop: "12px" }}>
+                <p style={{ margin: "8px 0", fontSize: "14px" }}>
+                  <strong>成就名称：</strong>
+                  {pendingAchievementName}
+                </p>
+                <div style={{ margin: "8px 0", fontSize: "14px" }}>
+                  <p style={{ margin: "8px 0", fontWeight: "bold" }}>
+                    发放对象：{selectedUserIds.length} 位用户
+                  </p>
+                  <div style={{ 
+                    display: "flex", 
+                    flexWrap: "wrap", 
+                    gap: "8px", 
+                    marginTop: "12px",
+                    maxHeight: "120px",
+                    overflowY: "auto",
+                    padding: "8px",
+                    backgroundColor: "#fafafa",
+                    borderRadius: "6px",
+                    border: "1px solid #f0f0f0"
+                  }}>
+                    {selectedUserIds.map((userId) => {
+                      const user = users.find(u => u.id === userId);
+                      return (
+                        <div
+                          key={userId}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "6px",
+                            padding: "4px 8px",
+                            backgroundColor: "white",
+                            borderRadius: "4px",
+                            border: "1px solid #e8e8e8",
+                            fontSize: "12px"
+                          }}
+                        >
+                          <Avatar 
+                            src={user?.avatar} 
+                            icon={<UserOutlined />} 
+                            size={20}
+                          />
+                          <span>{user?.name || userId}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            }
+            type="warning"
+            showIcon
+            style={{ marginBottom: "16px" }}
+          />
+        </div>
       </Modal>
     </Modal>
   );

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Button, Card, Typography, Space, Avatar, Tag, Alert } from 'antd';
 import { LogoutOutlined } from '@ant-design/icons';
 import AdminAssignmentModal from './AdminAssignmentModal';
-import AchievementCreateModal from './AchievementCreateModal';
+import AchievementCreateModal from '../pages/achievements/components/AchievementCreateModal';
 import { authService } from '../services/auth';
 import { errorHandler, ApiError } from '../utils/api';
 import { isTokenExpired, getTokenRemainingTime } from '../utils/jwt';

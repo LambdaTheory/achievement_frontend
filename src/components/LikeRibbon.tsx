@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { achievementService } from "../services/achievements";
+import { showError } from "../utils/notification";
 
 interface LikeRibbonProps {
   targetUserId: string;
@@ -33,7 +34,7 @@ export default function LikeRibbon({
       setLikeCount(res.likeCount);
       if (onLiked) onLiked(res.likeCount, res.liked);
     } catch (e: any) {
-      alert(e?.message || "点赞失败");
+      showError(e?.message || "点赞失败");
     } finally {
       setLoading(false);
     }

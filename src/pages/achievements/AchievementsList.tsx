@@ -5,7 +5,7 @@ import AchievementGrantModal from './components/AchievementGrantModal';
 import AchievementRevokeModal from './components/AchievementRevokeModal';
 import { authService, type UserInfo } from '../../services/auth';
 import AchievementEditModal from './components/AchievementEditModal';
-import AchievementCreateModal from '../../components/AchievementCreateModal';
+import AchievementCreateModal from './components/AchievementCreateModal';
 import { Table, Button, Popconfirm, Input, Select, Space, Tooltip } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { 

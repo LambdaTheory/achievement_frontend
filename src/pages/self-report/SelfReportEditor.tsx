@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, ApiError, errorHandler } from '@/utils/api';
+import { showError, showSuccess, showWarning } from '@/utils/notification';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import hljs from 'highlight.js';
@@ -89,26 +90,26 @@ export default function SelfReportEditor({ onBack }: { onBack?: () => void }) {
 
   const submit = async () => {
     if (!content.trim()) {
-      alert('请输入自述内容');
+      showWarning('请输入自述内容');
       return;
     }
     if (content.trim().length > 200) {
-      alert('自述内容不能超过200字');
+      showWarning('自述内容不能超过200字');
       return;
     }
     if (latestStatus === 'pending') {
-      alert('已存在待审核的自述，请撤回后再提交');
+      showWarning('已存在待审核的自述，请撤回后再提交');
       return;
     }
     try {
       setSaving(true);
       await api.post(`/self-reports/descriptions`, { content, submit: true });
-      alert('提交成功，待管理员审批');
+      showSuccess('提交成功，待管理员审批');
       if (onBack) onBack();
       else navigate(-1);
     } catch (e) {
       const msg = e instanceof ApiError ? errorHandler.getUserFriendlyMessage(e) : (e as Error).message;
-      alert(msg);
+      showError(msg);
     } finally {
       setSaving(false);
     }
@@ -116,18 +117,18 @@ export default function SelfReportEditor({ onBack }: { onBack?: () => void }) {
 
   const withdraw = async () => {
     if (!latestId) {
-      alert('没有可撤回的自述');
+      showWarning('没有可撤回的自述');
       return;
     }
     try {
       setSaving(true);
       await api.post(`/self-reports/descriptions/${latestId}/withdraw`, {});
-      alert('撤回成功');
+      showSuccess('撤回成功');
       setLatestStatus('withdrawn');
       setPendingDialogOpen(false);
     } catch (e) {
       const msg = e instanceof ApiError ? errorHandler.getUserFriendlyMessage(e) : (e as Error).message;
-      alert(msg);
+      showError(msg);
     } finally {
       setSaving(false);
     }

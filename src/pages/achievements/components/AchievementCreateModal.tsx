@@ -7,7 +7,6 @@ import {
   Button,
   Space,
   Upload,
-  Alert,
   Row,
   Col,
   InputNumber,
@@ -19,8 +18,9 @@ import {
   type CreateAchievementRequest,
   type RarityOption,
   type CategoryOption,
-} from "../services/achievements";
-import { ApiError, errorHandler } from "../utils/api";
+} from "../../../services/achievements";
+import { ApiError, errorHandler } from "../../../utils/api";
+import { showError } from "../../../utils/notification";
 
 interface AchievementCreateModalProps {
   isOpen: boolean;
@@ -35,7 +35,7 @@ const defaultForm: CreateAchievementRequest = {
   description: "",
   rarity: "white",
   validityDays: 0,
-  category: "general",
+  category: "",
   condition: "",
 };
 
@@ -51,13 +51,11 @@ export default function AchievementCreateModal({
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [iconFile, setIconFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
       form.setFieldsValue(defaultForm);
       setIconFile(null);
-      setError(null);
       loadRarities();
       loadCategories();
     }
@@ -79,9 +77,12 @@ export default function AchievementCreateModal({
     try {
       const data = await achievementService.listCategories();
       setCategories(data);
+      if (data.length > 0) {
+        form.setFieldValue("category", data[0].code);
+      }
     } catch (err) {
       console.error("Failed to load categories:", err);
-      setError("加载分类选项失败");
+      showError("加载分类选项失败");
     }
   };
 
@@ -90,7 +91,6 @@ export default function AchievementCreateModal({
   const handleSubmit = async (values: any) => {
     try {
       setSubmitting(true);
-      setError(null);
 
       // 暂无上传接口，先用占位：若选择文件，提示用户需填写URL
       let iconUrlToUse: string | undefined = undefined;
@@ -98,7 +98,7 @@ export default function AchievementCreateModal({
         iconUrlToUse = String(values.iconUrl).trim();
       } else if (iconFile) {
         // TODO: 后续接入上传接口，当前先阻止并提示
-        setError("当前版本暂未接入文件上传，请先提供图标URL");
+        showError("当前版本暂未接入文件上传，请先提供图标URL");
         setSubmitting(false);
         return;
       }
@@ -119,9 +119,9 @@ export default function AchievementCreateModal({
       onClose();
     } catch (err) {
       if (err instanceof ApiError) {
-        setError(errorHandler.getUserFriendlyMessage(err));
+        showError(errorHandler.getUserFriendlyMessage(err));
       } else {
-        setError((err as Error).message);
+        showError((err as Error).message);
       }
     } finally {
       setSubmitting(false);
@@ -140,16 +140,7 @@ export default function AchievementCreateModal({
         body: { padding: "24px" },
       }}
     >
-      {error && (
-        <Alert
-          message={error}
-          type="error"
-          showIcon
-          style={{ marginBottom: 24 }}
-          closable
-          onClose={() => setError(null)}
-        />
-      )}
+
 
       <Form
         form={form}

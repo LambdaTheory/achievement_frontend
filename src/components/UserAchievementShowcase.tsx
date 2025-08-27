@@ -6,6 +6,7 @@ import {
   type UserAchievement,
 } from "../services/achievements";
 import { authService, type UserInfo } from "../services/auth";
+import { showError } from "../utils/notification";
 import AchievementDetailModal from "./AchievementDetailModal";
 import LoadingState from "./LoadingState";
 import ErrorState from "./ErrorState";
@@ -228,7 +229,7 @@ export default function UserAchievementShowcase({
       setUserDisplayed(refreshed);
       setEditing(false);
     } catch (e: any) {
-      alert(e?.message || "保存失败");
+      showError(e?.message || "保存失败");
     }
   };
 

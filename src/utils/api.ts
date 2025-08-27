@@ -2,6 +2,8 @@
  * API 请求封装
  */
 
+import { showError } from './notification';
+
 // API 响应接口
 export interface ApiResponse<T = unknown> {
   success: boolean;
@@ -347,8 +349,7 @@ export const errorHandler = {
     
     // 显示错误提示
     const message = this.getUserFriendlyMessage(error);
-    // 这里可以集成你的通知系统
-    console.error('User Message:', message);
+    showError(message);
   },
 };
 

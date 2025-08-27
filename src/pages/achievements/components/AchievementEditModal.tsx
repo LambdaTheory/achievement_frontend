@@ -6,7 +6,6 @@ import {
   Select,
   InputNumber,
   Button,
-  Alert,
   Row,
   Col,
   Space,
@@ -21,6 +20,7 @@ import {
   type CategoryOption,
 } from "../../../services/achievements";
 import { ApiError, errorHandler } from "../../../utils/api";
+import { showError } from "../../../utils/notification";
 
 interface AchievementEditModalProps {
   isOpen: boolean;
@@ -41,10 +41,17 @@ export default function AchievementEditModal({
   const [rarities, setRarities] = useState<RarityOption[]>([]);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
+      loadRarities();
+      loadCategories();
+    }
+  }, [isOpen, achievement, form]);
+
+  // 当分类列表加载完成后，初始化表单值
+  useEffect(() => {
+    if (isOpen && categories.length > 0) {
       // 初始化表单为当前成就值
       form.setFieldsValue({
         name: achievement.name,
@@ -52,15 +59,12 @@ export default function AchievementEditModal({
         description: achievement.description ?? "",
         rarity: achievement.rarity ?? "",
         validityDays: achievement.validityDays ?? 0,
-        category: achievement.category ?? "general",
+        category: achievement.category ?? categories[0]?.code ?? "",
         condition: achievement.condition ?? "",
         grantType: achievement.grantType,
       });
-      setError(null);
-      loadRarities();
-      loadCategories();
     }
-  }, [isOpen, achievement, form]);
+  }, [isOpen, achievement, form, categories]);
 
   const loadRarities = async () => {
     try {
@@ -77,14 +81,13 @@ export default function AchievementEditModal({
       setCategories(data);
     } catch (err) {
       console.error("Failed to load categories:", err);
-      setError("加载分类选项失败");
+      showError("加载分类选项失败");
     }
   };
 
   const handleSubmit = async (values: any) => {
     try {
       setSubmitting(true);
-      setError(null);
 
       const payload: UpdateAchievementRequest = {
         name: values.name ? String(values.name).trim() : undefined,
@@ -108,8 +111,8 @@ export default function AchievementEditModal({
       onClose();
     } catch (err) {
       if (err instanceof ApiError)
-        setError(errorHandler.getUserFriendlyMessage(err));
-      else setError((err as Error).message);
+        showError(errorHandler.getUserFriendlyMessage(err));
+      else showError((err as Error).message);
     } finally {
       setSubmitting(false);
     }
@@ -127,17 +130,6 @@ export default function AchievementEditModal({
         body: { padding: "24px" },
       }}
     >
-      {error && (
-        <Alert
-          message={error}
-          type="error"
-          showIcon
-          style={{ marginBottom: 24 }}
-          closable
-          onClose={() => setError(null)}
-        />
-      )}
-
       <Form form={form} layout="vertical" onFinish={handleSubmit} size="large">
         <Row gutter={16}>
           <Col span={24}>
