@@ -61,9 +61,7 @@ export default function SelfReportReviewList() {
     }
   };
 
-  if (error) {
-    return <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded text-sm">{error}</div>;
-  }
+
 
   const columns: ColumnsType<PendingItem> = [
     {
@@ -108,27 +106,65 @@ export default function SelfReportReviewList() {
   ];
 
   return (
-    <div className="space-y-4 relative">
-      <div className="text-xl font-semibold text-gray-900">员工自述审核</div>
-      {items.length === 0 ? (
-        <div className="bg-white border border-gray-200 rounded p-6 text-gray-600">暂无待审核自述</div>
-      ) : (
-        <div className="bg-white border border-gray-200 rounded overflow-hidden p-3">
-          <Table
-            rowKey="id"
-            columns={columns}
-            dataSource={items}
-            loading={loading}
-            pagination={{
-              current: page,
-              pageSize: limit,
-              total,
-              showTotal: (t) => `第 ${page} / ${totalPages} 页 · 共 ${t} 条`,
-              onChange: (p) => { setPage(p); load(p); }
-            }}
-          />
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-8">
+      <div className="max-w-full mx-auto ">
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">员工自述审核</h1>
+            <p className="text-gray-600">审核和管理员工自述内容</p>
+          </div>
         </div>
-      )}
+
+        {error && (
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm shadow-sm">
+            <div className="flex items-center">
+              {error}
+            </div>
+          </div>
+        )}
+
+        {loading ? (
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-16">
+            <div className="flex flex-col items-center justify-center">
+              <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-4"></div>
+              <span className="text-gray-600 font-medium">加载中...</span>
+            </div>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-16">
+            <div className="text-center">
+              <p className="text-gray-500 text-lg font-medium">暂无待审核自述</p>
+              <p className="text-gray-400 text-sm mt-2">
+                当前没有需要审核的员工自述内容
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+            <Table
+              rowKey="id"
+              columns={columns}
+              dataSource={items}
+              size="middle"
+              bordered={false}
+              pagination={{
+                current: page,
+                pageSize: limit,
+                total,
+                showTotal: (t) => `第 ${page} / ${totalPages} 页 · 共 ${t} 条`,
+                showSizeChanger: false,
+                showQuickJumper: true,
+                onChange: (p) => { setPage(p); load(p); },
+                style: { marginTop: "16px" },
+              }}
+              style={{
+                borderRadius: "8px",
+                overflow: "hidden",
+              }}
+            />
+          </div>
+        )}
+      </div>
 
 
       {/* 预览弹窗（Markdown 内容） */}

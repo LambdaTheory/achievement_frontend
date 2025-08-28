@@ -13,7 +13,7 @@ import AchievementRevokeModal from "./components/AchievementRevokeModal";
 import { authService, type UserInfo } from "../../services/auth";
 import AchievementEditModal from "./components/AchievementEditModal";
 import AchievementCreateModal from "./components/AchievementCreateModal";
-import { Table, Button, Input, Select, Space, Tooltip, Popconfirm } from "antd";
+import { Table, Button, Input, Select, Space, Tooltip, Popconfirm, Image } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import {
   PlusOutlined,
@@ -175,13 +175,13 @@ export default function AchievementsList() {
       render: (url?: string | null, record?: Achievement) => (
         <div className="flex justify-center">
           {url ? (
-            <img
+            <Image
               src={url}
               alt={record?.name}
-              className="w-12 h-12 rounded-lg object-cover shadow-sm border border-gray-100"
+              className="w-20 h-20 rounded-lg object-cover shadow-sm border border-gray-100"
             />
           ) : (
-            <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
+            <div className="w-20 h-20 rounded-lg bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
               <GiftOutlined className="text-gray-400 text-lg" />
             </div>
           )}
@@ -354,7 +354,7 @@ export default function AchievementsList() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-8">
-      <div className="max-w-7xl mx-auto px-6">
+      <div className="max-w-full mx-auto">
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-3xl font-bold text-gray-900 mb-2">全部成就</h1>

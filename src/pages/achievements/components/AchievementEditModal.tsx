@@ -10,8 +10,10 @@ import {
   Col,
   Space,
   Tooltip,
+  Upload,
+  Image,
 } from "antd";
-import { QuestionCircleOutlined } from "@ant-design/icons";
+import { QuestionCircleOutlined, UploadOutlined } from "@ant-design/icons";
 import {
   achievementService,
   type Achievement,
@@ -19,8 +21,9 @@ import {
   type UpdateAchievementRequest,
   type CategoryOption,
 } from "../../../services/achievements";
+import { uploadService } from "../../../services/upload";
 import { ApiError, errorHandler } from "../../../utils/api";
-import { showError } from "../../../utils/notification";
+import { showError, showSuccess } from "../../../utils/notification";
 
 interface AchievementEditModalProps {
   isOpen: boolean;
@@ -41,6 +44,8 @@ export default function AchievementEditModal({
   const [rarities, setRarities] = useState<RarityOption[]>([]);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [iconFile, setIconFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -88,10 +93,35 @@ export default function AchievementEditModal({
   const handleSubmit = async (values: any) => {
     try {
       setSubmitting(true);
+      console.log('handleSubmit called with iconFile:', iconFile);
+
+      // 处理图标上传
+      let iconUrlToUse: string | undefined = undefined;
+      if (iconFile) {
+        console.log('Starting image upload for file:', iconFile.name);
+        try {
+          setUploading(true);
+          const uploadResult = await uploadService.uploadImage(iconFile);
+          iconUrlToUse = uploadResult.url;
+          showSuccess("图片上传成功");
+        } catch (uploadErr) {
+          if (uploadErr instanceof ApiError) {
+            showError(`图片上传失败: ${uploadErr.message}`);
+          } else {
+            showError(`图片上传失败: ${(uploadErr as Error).message}`);
+          }
+          setSubmitting(false);
+          return;
+        } finally {
+          setUploading(false);
+        }
+      } else if (values.iconUrl && String(values.iconUrl).trim()) {
+        iconUrlToUse = String(values.iconUrl).trim();
+      }
 
       const payload: UpdateAchievementRequest = {
         name: values.name ? String(values.name).trim() : undefined,
-        iconUrl: values.iconUrl ? String(values.iconUrl).trim() : undefined,
+        iconUrl: iconUrlToUse,
         description:
           values.description !== undefined
             ? String(values.description).trim()
@@ -210,7 +240,7 @@ export default function AchievementEditModal({
             <Form.Item
               label="发放条件"
               name="condition"
-              rules={[{ max: 50, message: "发放条件长度不能超过50个字符" }]}
+              rules={[{ max: 200, message: "发放条件长度不能超过个字符" }]}
             >
               <Input placeholder="例如：连续完成3次挑战" />
             </Form.Item>
@@ -224,7 +254,7 @@ export default function AchievementEditModal({
               name="description"
               rules={[
                 { required: true, message: "请输入成就描述" },
-                { max: 20, message: "成就描述长度不能超过20个字符" },
+                { max: 100, message: "成就描述长度不能超过100个字符" },
               ]}
             >
               <Input placeholder="请输入成就描述" />
@@ -240,6 +270,63 @@ export default function AchievementEditModal({
               rules={[{ type: "url", message: "请输入有效的URL地址" }]}
             >
               <Input placeholder="https://example.com/icon.png" />
+            </Form.Item>
+          </Col>
+        </Row>
+
+        <Row gutter={16}>
+          <Col span={24}>
+            <Form.Item label="图标文件（可选）">
+              {achievement.iconUrl && (
+                <div style={{ marginBottom: 16 }}>
+                  <div style={{ marginBottom: 8, fontSize: 14, fontWeight: 500 }}>
+                    当前图标:
+                  </div>
+                  <Image
+                    src={achievement.iconUrl}
+                    alt="当前图标"
+                    width={64}
+                    height={64}
+                    style={{ objectFit: 'cover', borderRadius: 4 }}
+                  />
+                </div>
+              )}
+              <Upload
+                listType="picture-card"
+                beforeUpload={() => false}
+                onChange={(info) => {
+                  console.log('Upload onChange:', info);
+                  if (info.file && info.file instanceof File) {
+                    console.log('Setting icon file:', info.file);
+                    setIconFile(info.file);
+                  } else if (info.file.originFileObj) {
+                    console.log('Setting icon file from originFileObj:', info.file.originFileObj);
+                    setIconFile(info.file.originFileObj);
+                  } else {
+                    console.log('No valid file found:', info.file);
+                  }
+                }}
+                maxCount={1}
+                accept="image/*"
+                disabled={uploading || submitting}
+              >
+                {iconFile ? null : (
+                  <div>
+                    <UploadOutlined />
+                    <div style={{ marginTop: 8 }}>
+                      {uploading ? "上传中..." : "选择新图片"}
+                    </div>
+                  </div>
+                )}
+              </Upload>
+              <div style={{ marginTop: 8, fontSize: 12, color: "#666" }}>
+                支持 JPG、PNG、GIF 等格式，文件大小不超过 5MB
+              </div>
+              {iconFile && (
+                <div style={{ marginTop: 4, fontSize: 12, color: "#52c41a" }}>
+                  已选择文件: {iconFile.name}
+                </div>
+              )}
             </Form.Item>
           </Col>
         </Row>

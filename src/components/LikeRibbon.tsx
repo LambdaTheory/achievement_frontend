@@ -21,7 +21,11 @@ export default function LikeRibbon({
   const [likeCount, setLikeCount] = useState(initialCount);
   const [loading, setLoading] = useState(false);
 
-  const handleLike = async () => {
+  const handleLike = async (e: React.MouseEvent) => {
+    // 阻止事件冒泡，防止触发父级的点击事件（查看成就详情）
+    e.stopPropagation();
+    e.preventDefault();
+    
     if (liked || loading) return;
     setLoading(true);
 
@@ -42,7 +46,7 @@ export default function LikeRibbon({
 
   return (
     <button
-      onClick={handleLike}
+      onClick={(e) => handleLike(e)}
       disabled={liked || loading}
       className={`inline-flex items-center gap-1  py-1 text-xs font-medium transition-all duration-200 ${
         liked

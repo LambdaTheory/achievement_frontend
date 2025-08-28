@@ -107,135 +107,147 @@ export default function Dashboard() {
   }, [totalExp, levelRange]);
 
   return (
-    <div className="space-y-8 fade-in">
-      {/* Welcome Header */}
-      <div className="text-center mb-8">
-        <h1 className="text-4xl font-bold gradient-text mb-2">
-          欢迎回来{me ? `，${me?.name}` : ''}
-        </h1>
-        <p className="text-text-muted">让我们一起探索成就的世界</p>
-      </div>
-
-      {error && (
-        <div className="glass-card p-6 border border-brand-error/30">
-          <div className="flex items-center gap-3">
-            <div className="text-2xl">❌</div>
-            <div>
-              <h3 className="text-text-primary font-medium">加载失败</h3>
-              <p className="text-text-muted text-sm">{error}</p>
-            </div>
-          </div>
+    <div className="min-h-screen bg-gray-50 py-8">
+      <div className="max-w-full mx-auto">
+        {/* 标题区域 */}
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">个人仪表板</h1>
+          <p className="text-gray-600">查看您的个人信息、成就和统计数据</p>
         </div>
-      )}
 
-      {/* Main Content Grid - Left: Profile, Right: Achievements */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        {/* Left Side - Personal Information */}
-        <div className="lg:col-span-1">
-          {/* Profile Card - Inspired by reference design */}
-          <div className="bg-white rounded-xl p-8 text-center shadow-sm border border-gray-200">
-            {/* Avatar */}
-            <div className="relative w-24 h-24 mx-auto mb-4">
-              {/* Pulsing border animation */}
-              <div className="absolute inset-1 rounded-full border border-green-400 animate-ping opacity-60"></div>
-              <div className="absolute inset-0.5 rounded-full border border-green-500 animate-pulse opacity-80"></div>
-              
-              {/* Avatar content */}
-              <div className="avatar-base w-full h-full border-brand-primary/30 relative z-10">
-                {avatarUrl ? (
-                  <img src={avatarUrl} alt={me?.name} className="w-full h-full object-cover" />
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 backdrop-blur-sm flex items-center justify-center text-text-primary font-bold text-2xl">
-                    {me?.name?.slice(0, 1)}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Name and Level */}
-            <div className="flex items-baseline justify-center gap-2 mb-2">
-              <h2 className="text-xl font-bold text-text-primary">
-                {me?.name || '未登录'}
+        {/* 内容区域 */}
+        <div className="bg-white rounded-xl shadow-lg  overflow-hidden">
+          <div className="p-4">
+            {/* Welcome Header */}
+            {/* <div className="text-center mb-8">
+              <h2 className="text-4xl font-bold gradient-text mb-2">
+                欢迎回来{me ? `，${me?.name}` : ''}
               </h2>
-              <span className="text-sm text-gray-500 font-medium">
-                Lv. {me?.level ?? '-'}
-              </span>
-            </div>
-            <p className="text-text-muted text-sm mb-4">
-              {latestSelfDesc ? (
-                <span className="line-clamp-2">{latestSelfDesc.replace(/[#*`]/g, '').substring(0, 50)}...</span>
-              ) : (
-                '海纳百川，有容乃大'
-              )}
-            </p>
+              <p className="text-text-muted">让我们一起探索成就的世界</p>
+            </div> */}
 
-            {/* Stats Section */}
-            <div className="space-y-4 mb-6">
-
-              {/* Experience */}
-              <div className="text-left">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs text-text-muted">经验值</span>
-                  <span className="text-xs text-text-primary">{typeof totalExp === 'number' ? totalExp : 0}</span>
+            {error && (
+              <div className="glass-card p-6  mb-8">
+                <div className="flex items-center gap-3">
+                  <div className="text-2xl">❌</div>
+                  <div>
+                    <h3 className="text-text-primary font-medium">加载失败</h3>
+                    <p className="text-text-muted text-sm">{error}</p>
+                  </div>
                 </div>
-                <div className="progress-bar h-1">
-                  <div 
-                    className="progress-fill h-1"
-                    style={{ width: `${progress.visiblePercent}%` }}
-                  />
-                </div>
-                <div className="text-xs text-text-muted mt-1">{nextLevelText}</div>
               </div>
+            )}
 
-              {/* Likes */}
-              {typeof totalLikesReceived === 'number' && (
-                <div className="bg-gradient-to-r from-pink-50 to-red-50 rounded-lg p-3 border border-pink-100">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 bg-gradient-to-br from-pink-400 to-red-400 rounded-full flex items-center justify-center">
-                        <span className="text-white text-sm">♥</span>
-                      </div>
-                      <div>
-                        <div className="text-sm font-medium text-gray-700">获赞数</div>
-                        <div className="text-xs text-gray-500">累计收到</div>
-                      </div>
+            {/* Main Content Grid - Left: Profile, Right: Achievements */}
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+              {/* Left Side - Personal Information */}
+              <div className="lg:col-span-1 ">
+                {/* Profile Card - Inspired by reference design */}
+                <div className="bg-white rounded-xl p-8 text-center shadow-sm border border-brand-primary/10">
+                  {/* Avatar */}
+                  <div className="relative w-24 h-24 mx-auto mb-4">
+                    {/* Pulsing border animation */}
+                    <div className="absolute inset-1 rounded-full border border-green-400 animate-ping opacity-60"></div>
+                    <div className="absolute inset-0.5 rounded-full border border-green-500 animate-pulse opacity-80"></div>
+                    
+                    {/* Avatar content */}
+                    <div className="avatar-base w-full h-full border-brand-primary/30 relative z-10">
+                      {avatarUrl ? (
+                        <img src={avatarUrl} alt={me?.name} className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 backdrop-blur-sm flex items-center justify-center text-text-primary font-bold text-2xl">
+                          {me?.name?.slice(0, 1)}
+                        </div>
+                      )}
                     </div>
-                    <div className="text-right">
-                      <div className="text-xl font-bold text-pink-600">{totalLikesReceived}</div>
+                  </div>
+
+                  {/* Name and Level */}
+                  <div className="flex items-baseline justify-center gap-2 mb-2 ">
+                    <h2 className="text-xl font-bold text-text-primary">
+                      {me?.name || '未登录'}
+                    </h2>
+                    <span className="text-sm text-gray-500 font-medium">
+                      Lv. {me?.level ?? '-'}
+                    </span>
+                  </div>
+                  <p className="text-text-muted text-sm mb-4">
+                    {latestSelfDesc ? (
+                      <span className="line-clamp-2">{latestSelfDesc.replace(/[#*`]/g, '').substring(0, 50)}...</span>
+                    ) : (
+                      '海纳百川，有容乃大'
+                    )}
+                  </p>
+
+                  {/* Stats Section */}
+                  <div className="space-y-4 mb-6">
+
+                    {/* Experience */}
+                    <div className="text-left">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-xs text-text-muted">经验值</span>
+                        <span className="text-xs text-text-primary">{typeof totalExp === 'number' ? totalExp : 0}</span>
+                      </div>
+                      <div className="progress-bar h-1">
+                        <div 
+                          className="progress-fill h-1"
+                          style={{ width: `${progress.visiblePercent}%` }}
+                        />
+                      </div>
+                      <div className="text-xs text-text-muted mt-1">{nextLevelText}</div>
+                    </div>
+
+                    {/* Likes */}
+                    {typeof totalLikesReceived === 'number' && (
+                      <div className="bg-gradient-to-r from-pink-50 to-red-50 rounded-lg p-3 border border-pink-100">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <div className="w-8 h-8 bg-gradient-to-br from-pink-400 to-red-400 rounded-full flex items-center justify-center">
+                              <span className="text-white text-sm">♥</span>
+                            </div>
+                            <div>
+                              <div className="text-sm font-medium text-gray-700">获赞数</div>
+                              <div className="text-xs text-gray-500">累计收到</div>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className="text-xl font-bold text-pink-600">{totalLikesReceived}</div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Action Button */}
+                  <Link to="/self-report/edit" className="block">
+                    <button className="btn-primary w-full text-sm py-2">
+                      编辑个人资料
+                    </button>
+                  </Link>
+
+                  {/* Additional Info */}
+                  <div className="mt-6 pt-4 border-t border-white/10">
+                    <div className="text-xs text-text-muted space-y-1">
+                      <div className="flex items-center justify-center gap-1">
+                        <span>📍</span>
+                        <span>成就系统用户</span>
+                      </div>
+                      <div className="flex items-center justify-center gap-1">
+                        <span>⏰</span>
+                        <span>活跃用户</span>
+                      </div>
                     </div>
                   </div>
                 </div>
-              )}
-            </div>
+              </div>
 
-            {/* Action Button */}
-            <Link to="/self-report/edit" className="block">
-              <button className="btn-primary w-full text-sm py-2">
-                编辑个人资料
-              </button>
-            </Link>
-
-            {/* Additional Info */}
-            <div className="mt-6 pt-4 border-t border-white/10">
-              <div className="text-xs text-text-muted space-y-1">
-                <div className="flex items-center justify-center gap-1">
-                  <span>📍</span>
-                  <span>成就系统用户</span>
-                </div>
-                <div className="flex items-center justify-center gap-1">
-                  <span>⏰</span>
-                  <span>活跃用户</span>
+              {/* Right Side - Achievements */}
+              <div className="lg:col-span-3">
+                <div className="bg-white rounded-xl   h-full">
+                  <UserAchievementShowcase onlyShowOwned={true} />
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-
-        {/* Right Side - Achievements */}
-        <div className="lg:col-span-3">
-          <div className="bg-white rounded-xl p-8 shadow-sm border border-gray-200 h-full">
-
-            <UserAchievementShowcase />
           </div>
         </div>
       </div>

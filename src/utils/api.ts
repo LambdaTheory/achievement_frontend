@@ -212,7 +212,11 @@ async function request<T>(
   
   // 添加请求体（GET 请求不需要 body）
   if (body && method !== 'GET') {
-    if (headers['Content-Type'] === 'application/json') {
+    if (body instanceof FormData) {
+      // FormData 时删除 Content-Type，让浏览器自动设置 multipart/form-data
+      delete headers['Content-Type'];
+      requestConfig.body = body;
+    } else if (headers['Content-Type'] === 'application/json') {
       requestConfig.body = JSON.stringify(body);
     } else {
       requestConfig.body = body as BodyInit;

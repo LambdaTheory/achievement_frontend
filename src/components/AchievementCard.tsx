@@ -18,23 +18,24 @@ export default function AchievementCard({
 }: AchievementCardProps) {
   return (
     <div
-      className={`relative w-full h-[96px] bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl flex items-center justify-center transition-all duration-300 ${
+      className={`relative w-full h-[112px] bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl flex items-center justify-center transition-all duration-300 overflow-hidden ${
         owned ? rarityBorder : "border-2 border-gray-300"
       }`}
     >
       {/* 成就图标 */}
-      <div className="relative z-10">
+      <div className="relative z-10 w-24 h-24 flex items-center justify-center">
         {achievement.iconUrl ? (
           <img
             src={achievement.iconUrl}
             alt={achievement.name}
-            className={`w-20 h-20 object-cover rounded-2xl transition-all duration-300 ${
+            className={`w-full h-full object-contain rounded-lg transition-all duration-300 ${
               owned ? "group-hover:scale-110" : "filter grayscale opacity-50"
             }`}
+            style={{ maxWidth: '100%', maxHeight: '100%' }}
           />
         ) : (
           <div
-            className={`text-4xl transition-all duration-300 group-hover:scale-110 ${
+            className={`text-3xl transition-all duration-300 group-hover:scale-110 ${
               owned ? "filter-none" : "filter grayscale opacity-50"
             }`}
           >

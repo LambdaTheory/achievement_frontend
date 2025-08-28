@@ -19,8 +19,9 @@ import {
   type RarityOption,
   type CategoryOption,
 } from "../../../services/achievements";
+import { uploadService } from "../../../services/upload";
 import { ApiError, errorHandler } from "../../../utils/api";
-import { showError } from "../../../utils/notification";
+import { showError, showSuccess } from "../../../utils/notification";
 
 interface AchievementCreateModalProps {
   isOpen: boolean;
@@ -51,6 +52,7 @@ export default function AchievementCreateModal({
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [iconFile, setIconFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -91,16 +93,30 @@ export default function AchievementCreateModal({
   const handleSubmit = async (values: any) => {
     try {
       setSubmitting(true);
+      console.log('handleSubmit called with iconFile:', iconFile);
 
-      // 暂无上传接口，先用占位：若选择文件，提示用户需填写URL
+      // 处理图标上传
       let iconUrlToUse: string | undefined = undefined;
-      if (values.iconUrl && String(values.iconUrl).trim()) {
+      if (iconFile) {
+        console.log('Starting image upload for file:', iconFile.name);
+        try {
+          setUploading(true);
+          const uploadResult = await uploadService.uploadImage(iconFile);
+          iconUrlToUse = uploadResult.url;
+          showSuccess("图片上传成功");
+        } catch (uploadErr) {
+          if (uploadErr instanceof ApiError) {
+            showError(`图片上传失败: ${uploadErr.message}`);
+          } else {
+            showError(`图片上传失败: ${(uploadErr as Error).message}`);
+          }
+          setSubmitting(false);
+          return;
+        } finally {
+          setUploading(false);
+        }
+      } else if (values.iconUrl && String(values.iconUrl).trim()) {
         iconUrlToUse = String(values.iconUrl).trim();
-      } else if (iconFile) {
-        // TODO: 后续接入上传接口，当前先阻止并提示
-        showError("当前版本暂未接入文件上传，请先提供图标URL");
-        setSubmitting(false);
-        return;
       }
 
       const payload: CreateAchievementRequest = {
@@ -237,7 +253,7 @@ export default function AchievementCreateModal({
               name="condition"
               rules={[
                 { required: true, message: "请输入发放条件" },
-                { max: 50, message: "发放条件长度不能超过50个字符" },
+                { max: 200, message: "发放条件长度不能超过个字符" },
               ]}
             >
               <Input placeholder="例如：连续完成3次挑战" />
@@ -252,7 +268,7 @@ export default function AchievementCreateModal({
               name="description"
               rules={[
                 { required: true, message: "请输入成就描述" },
-                { max: 20, message: "成就描述长度不能超过20个字符" },
+                { max: 100, message: "成就描述长度不能超过100个字符" },
               ]}
             >
               <Input placeholder="请输入成就描述" />
@@ -276,20 +292,41 @@ export default function AchievementCreateModal({
           <Col span={24}>
             <Form.Item label="图标文件（可选）">
               <Upload
+                listType="picture-card"
                 beforeUpload={() => false}
                 onChange={(info) => {
-                  if (info.file.originFileObj) {
+                  console.log('Upload onChange:', info);
+                  if (info.file && info.file instanceof File) {
+                    console.log('Setting icon file:', info.file);
+                    setIconFile(info.file);
+                  } else if (info.file.originFileObj) {
+                    console.log('Setting icon file from originFileObj:', info.file.originFileObj);
                     setIconFile(info.file.originFileObj);
+                  } else {
+                    console.log('No valid file found:', info.file);
                   }
                 }}
                 maxCount={1}
                 accept="image/*"
+                disabled={uploading || submitting}
               >
-                <Button icon={<UploadOutlined />}>选择图片文件</Button>
+                {iconFile ? null : (
+                  <div>
+                    <UploadOutlined />
+                    <div style={{ marginTop: 8 }}>
+                      {uploading ? "上传中..." : "选择图片"}
+                    </div>
+                  </div>
+                )}
               </Upload>
               <div style={{ marginTop: 8, fontSize: 12, color: "#666" }}>
-                当前版本优先使用URL，文件上传功能待后续开发
+                支持 JPG、PNG、GIF 等格式，文件大小不超过 5MB
               </div>
+              {iconFile && (
+                <div style={{ marginTop: 4, fontSize: 12, color: "#52c41a" }}>
+                  已选择文件: {iconFile.name}
+                </div>
+              )}
             </Form.Item>
           </Col>
         </Row>

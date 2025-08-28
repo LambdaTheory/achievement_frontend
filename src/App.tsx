@@ -18,7 +18,7 @@ import OperationLogsPage from './pages/operation-logs/OperationLogsPage'
 
 function App() {
   const [api, contextHolder] = notification.useNotification()
-  const [selected, setSelected] = useState<NavKey>('home')
+  const [selected, setSelected] = useState<NavKey>('my')
   const [profileUserId, setProfileUserId] = useState<string | null>(null)
   const [me, setMe] = useState<UserInfo | null>(null)
   const [checking, setChecking] = useState(true)

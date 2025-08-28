@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Button, Card, Typography, Space, Avatar, Tag, Alert } from 'antd';
+import { Button, Typography, Avatar, Tag, Alert } from 'antd';
 import { LogoutOutlined } from '@ant-design/icons';
 import AdminAssignmentModal from './AdminAssignmentModal';
 import AchievementCreateModal from '../pages/achievements/components/AchievementCreateModal';
@@ -345,88 +345,94 @@ export default function FeishuLogin({ embedded = false }: { embedded?: boolean }
   // Embedded mode content for login page
   if (embedded) {
     return (
-      <div style={{ width: '100%' }}>
+      <div className="w-full">
         {status && (
-      <Alert
-            message={status.message}
-            type={status.type === 'loading' ? 'info' : status.type}
-            style={{ marginBottom: 16 }}
-            showIcon
-          />
+          <div className={`mb-6 p-4 rounded-xl border ${
+            status.type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' :
+            status.type === 'error' ? 'bg-red-50 border-red-200 text-red-700' :
+            'bg-blue-50 border-blue-200 text-blue-700'
+          }`}>
+            <div className="flex items-center gap-2">
+              {status.type === 'loading' && (
+                <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+              )}
+              {status.type === 'success' && (
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+              )}
+              {status.type === 'error' && (
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              )}
+              <span className="text-sm font-medium">{status.message}</span>
+            </div>
+          </div>
         )}
         
         {!userInfo ? (
-          <Button
-            type="primary"
-            size="large"
-            onClick={initiateLogin}
-            disabled={isLoading}
-            style={{ 
-              width: '100%',
-              height: 48,
-              fontSize: 16,
-              fontWeight: 500
-            }}
-          >
-            {isLoading ? (
-              <span>正在跳转到飞书...</span>
-            ) : (
-              <span>🔐 使用飞书登录</span>
-            )}
-          </Button>
+          <div className="space-y-6">
+            {/* 登录按钮 */}
+            <button
+              onClick={initiateLogin}
+              disabled={isLoading}
+              className="w-full h-14 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-semibold rounded-2xl shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+            >
+              {isLoading ? (
+                <div className="flex items-center justify-center gap-3">
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  <span>正在跳转到飞书...</span>
+                </div>
+              ) : (
+                <div className="flex items-center justify-center gap-3">
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                  </svg>
+                  <span>使用飞书登录</span>
+                </div>
+              )}
+            </button>
+            
+            {/* 安全提示 */}
+            <div className="text-center">
+              <p className="text-sm text-slate-500">
+                安全的企业级身份验证
+              </p>
+            </div>
+          </div>
         ) : (
-          <div style={{ 
-            padding: 16, 
-            background: '#f5f5f5', 
-            borderRadius: 8,
-            textAlign: 'center'
-          }}>
-            <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-              <Avatar 
-                size={64} 
-                src={userInfo.user.avatarUrl}
-                style={{ marginBottom: 8 }}
-              >
-                {userInfo.user.name?.[0]}
-              </Avatar>
+          <div className="bg-white/60 backdrop-blur-sm border border-white/40 rounded-2xl p-6 shadow-lg">
+            <div className="text-center space-y-4">
+              {/* 用户头像 */}
+              <div className="relative w-16 h-16 mx-auto">
+                <div className="absolute inset-0 rounded-full border-2 border-blue-400 animate-pulse opacity-60"></div>
+                <Avatar 
+                  size={64} 
+                  src={userInfo.user.avatarUrl}
+                  className="relative z-10 border-2 border-white shadow-lg"
+                >
+                  {userInfo.user.name?.[0]}
+                </Avatar>
+              </div>
+              
+              {/* 用户信息 */}
               <div>
-                <Typography.Text strong>{userInfo.user.name}</Typography.Text>
-                <div style={{ marginTop: 4 }}>
+                <Typography.Text strong className="text-lg text-slate-800">
+                  {userInfo.user.name}
+                </Typography.Text>
+                <div className="mt-2 flex flex-wrap gap-1 justify-center">
                   {currentUser?.roles?.map((role, index) => (
-                    <Tag key={index} color="blue">
+                    <span key={index} className="px-2 py-1 bg-blue-100 text-blue-700 text-xs rounded-full font-medium">
                       {role === 'super_admin' ? '超级管理员' : 
                        role === 'admin' ? '管理员' : role}
-                    </Tag>
+                    </span>
                   ))}
                 </div>
               </div>
               
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {isSuperAdmin() && (
-                  <Button
-                    size="small"
-                    onClick={() => setShowAdminModal(true)}
-                  >
-                    分配管理员
-                  </Button>
-                )}
-                {canCreateAchievement() && (
-                  <Button
-                    size="small"
-                    onClick={() => setShowCreateAchievement(true)}
-                  >
-                    新建成就
-                  </Button>
-                )}
-                <Button 
-                  size="small"
-                  onClick={handleLogout}
-                  icon={<LogoutOutlined />}
-                >
-                  登出
-                </Button>
-              </div>
-            </Space>
+              
+            </div>
           </div>
         )}
       </div>
@@ -435,75 +441,139 @@ export default function FeishuLogin({ embedded = false }: { embedded?: boolean }
 
   // Full page content (for debugging)
   const content = (
-    <Card style={{ maxWidth: 500, width: '100%' }}>
-      <Space direction="vertical" size="large" style={{ width: '100%' }}>
-        <div style={{ textAlign: 'center' }}>
-          <Typography.Title level={3}>成就运营后台</Typography.Title>
-          <Typography.Text type="secondary">使用飞书账号登录</Typography.Text>
-        </div>
-
-        <Button
-          type="primary"
-          size="large"
-          onClick={initiateLogin}
-          disabled={isLoading}
-          style={{ width: '100%', height: 48 }}
-        >
-          {isLoading ? '正在跳转到飞书...' : '🔐 使用飞书登录'}
-        </Button>
-
-        {status && (
-          <Alert
-            message={status.message}
-            type={status.type === 'loading' ? 'info' : status.type}
-            showIcon
-          />
-        )}
-
-        {userInfo && (
-          <div style={{ 
-            padding: 16, 
-            background: '#f5f5f5', 
-            borderRadius: 8,
-            marginTop: 16
-          }}>
-            <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-              <div style={{ textAlign: 'center' }}>
-                <Avatar 
-                  size={64} 
-                  src={userInfo.user.avatarUrl}
-                  style={{ marginBottom: 8 }}
-                >
-                  {userInfo.user.name?.[0]}
-                </Avatar>
-                <Typography.Text strong>{userInfo.user.name}</Typography.Text>
+    <div className="max-w-md w-full">
+      <div className="glass-card p-8">
+        <div className="space-y-8">
+          {/* Header */}
+          <div className="text-center space-y-4">
+            {/* Logo */}
+            <div className="flex justify-center">
+              <div className="w-20 h-20 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-3xl flex items-center justify-center shadow-xl">
+                <span className="text-3xl font-bold text-white">🏆</span>
               </div>
-              
-              <Button 
-                onClick={handleLogout}
-                icon={<LogoutOutlined />}
-                style={{ width: '100%' }}
-              >
-                登出
-              </Button>
-            </Space>
+            </div>
+            
+            {/* Title */}
+            <div>
+              <h1 className="text-3xl font-bold gradient-text mb-2">
+                成就运营后台
+              </h1>
+              <p className="text-text-muted text-lg">
+                使用飞书账号安全登录
+              </p>
+            </div>
           </div>
-        )}
-      </Space>
-    </Card>
+
+          {/* Login Button */}
+          <button
+            onClick={initiateLogin}
+            disabled={isLoading}
+            className="btn-primary w-full h-14 text-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isLoading ? (
+              <div className="flex items-center justify-center gap-3">
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                <span>正在跳转到飞书...</span>
+              </div>
+            ) : (
+              <div className="flex items-center justify-center gap-3">
+                <span className="text-xl">🔐</span>
+                <span>使用飞书登录</span>
+              </div>
+            )}
+          </button>
+
+          {/* Status Alert */}
+          {status && (
+            <Alert
+              message={status.message}
+              type={status.type === 'loading' ? 'info' : status.type}
+              showIcon
+              className="rounded-xl"
+            />
+          )}
+
+          {/* User Info (after login) */}
+          {userInfo && (
+            <div className="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl p-6 border border-emerald-200">
+              <div className="text-center space-y-4">
+                {/* Avatar with animation */}
+                <div className="relative w-20 h-20 mx-auto">
+                  <div className="absolute inset-0 rounded-full border-2 border-emerald-400 animate-pulse opacity-60"></div>
+                  <div className="absolute inset-1 rounded-full border border-emerald-500 animate-ping opacity-40"></div>
+                  <Avatar 
+                    size={80} 
+                    src={userInfo.user.avatarUrl}
+                    className="relative z-10 border-2 border-white shadow-lg"
+                  >
+                    {userInfo.user.name?.[0]}
+                  </Avatar>
+                </div>
+                
+                {/* User Name */}
+                <div>
+                  <Typography.Text strong className="text-xl text-gray-800">
+                    {userInfo.user.name}
+                  </Typography.Text>
+                  <div className="mt-2">
+                    {currentUser?.roles?.map((role, index) => (
+                      <Tag key={index} color="green" className="rounded-full mx-1">
+                        {role === 'super_admin' ? '超级管理员' : 
+                         role === 'admin' ? '管理员' : role}
+                      </Tag>
+                    ))}
+                  </div>
+                </div>
+                
+                {/* Logout Button */}
+                <Button 
+                  onClick={handleLogout}
+                  icon={<LogoutOutlined />}
+                  size="large"
+                  className="w-full rounded-xl h-12"
+                >
+                  安全登出
+                </Button>
+              </div>
+            </div>
+          )}
+          
+          {/* Security Features */}
+          <div className="text-center space-y-2">
+            <div className="text-xs text-text-muted space-y-1">
+              <div className="flex items-center justify-center gap-2">
+                <span>🔒</span>
+                <span>企业级安全认证</span>
+              </div>
+              <div className="flex items-center justify-center gap-2">
+                <span>⚡</span>
+                <span>一键登录，快速访问</span>
+              </div>
+              <div className="flex items-center justify-center gap-2">
+                <span>🛡️</span>
+                <span>数据传输加密保护</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 
   return (
     <>
-      <div style={{ 
-        minHeight: '100vh', 
-        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 24
-      }}>
-        {content}
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-emerald-50 flex items-center justify-center p-6">
+        {/* 背景装饰 */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute top-1/4 left-1/4 w-64 h-64 bg-gradient-to-br from-emerald-400/20 to-teal-400/20 rounded-full blur-3xl"></div>
+          <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-gradient-to-br from-blue-400/20 to-purple-400/20 rounded-full blur-3xl"></div>
+          <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-gradient-to-br from-pink-400/10 to-orange-400/10 rounded-full blur-3xl"></div>
+        </div>
+        
+        {/* 主要内容 */}
+        <div className="relative z-10">
+          {content}
+        </div>
       </div>
       
       {/* 管理员分配弹窗 */}

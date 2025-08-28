@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import {
   Table,
-  Typography,
   DatePicker,
   Space,
   Button,
@@ -361,19 +360,20 @@ export default function OperationLogsPage({ onOpenProfile }: OperationLogsPagePr
   };
 
   return (
-    <div className="p-6 bg-gray-50 min-h-screen">
-      <Card className="shadow-sm">
-        <div className="mb-6">
-          <Typography.Title level={3} className="!mb-2 flex items-center gap-2">
-            <FileTextOutlined className="text-blue-500" />
-            操作日志
-          </Typography.Title>
-          <Typography.Text type="secondary">
-            查看系统中所有用户的操作记录和审计信息
-          </Typography.Text>
+    <div className="min-h-screen bg-gray-50 py-8">
+      <div className="max-w-full mx-auto">
+        {/* 标题区域 */}
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">操作日志</h1>
+          <p className="text-gray-600">查看系统中所有用户的操作记录和审计信息</p>
         </div>
 
-        <Card size="small" className="mb-4 bg-blue-50 border-blue-200">
+        {/* 内容区域 */}
+        <div className="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
+
+          {/* 搜索区域 */}
+          <div className="p-6 border-b border-gray-200 bg-gray-50">
+            <Card size="small" className="bg-blue-50 border-blue-200">
           <Row gutter={[16, 16]}>
             <Col xs={24} sm={12} md={8} lg={6}>
               <div className="flex flex-col gap-1">
@@ -459,14 +459,18 @@ export default function OperationLogsPage({ onOpenProfile }: OperationLogsPagePr
               </Button>
             </Space>
           </div>
-        </Card>
-        <Table
+            </Card>
+          </div>
+
+          {/* 表格容器 */}
+          <div className="overflow-x-auto p-4">
+            <Table
           rowKey="id"
           loading={loading}
           dataSource={data}
-          scroll={{ x: 1200 }}
+          scroll={{ x: 'max-content' }}
           size="middle"
-          className="custom-table"
+          className="custom-table [&_.ant-table-thead>tr>th]:bg-gray-50 [&_.ant-table-thead>tr>th]:font-semibold [&_.ant-table-thead>tr>th]:text-gray-700"
           pagination={{
             current: page,
             pageSize,
@@ -481,6 +485,7 @@ export default function OperationLogsPage({ onOpenProfile }: OperationLogsPagePr
               setPageSize(ps || 20);
               fetchData(p, ps || 20);
             },
+            className: "px-6 py-4"
           }}
           columns={[
             {
@@ -526,7 +531,7 @@ export default function OperationLogsPage({ onOpenProfile }: OperationLogsPagePr
             {
               title: "操作类型",
               dataIndex: "action",
-              width: 200,
+              width: 120,
               render: (action: string | null) => (
                 <div className="flex items-center gap-2">
                   {getActionIcon(action)}
@@ -551,7 +556,7 @@ export default function OperationLogsPage({ onOpenProfile }: OperationLogsPagePr
             {
               title: "资源信息",
               dataIndex: "resourceType",
-              width: 300,
+              width: 200,
               render: (_: any, record: AuditLogItem) => {
                 if (!record.resourceType)
                   return <span className="text-gray-400">-</span>;
@@ -609,7 +614,7 @@ export default function OperationLogsPage({ onOpenProfile }: OperationLogsPagePr
             {
               title: "目标用户",
               dataIndex: "targetUserId",
-              width: 160,
+              width: 120,
               render: (_: any, record: AuditLogItem) => {
                 if (!record.targetUserId)
                   return <span className="text-gray-400">-</span>;
@@ -639,19 +644,22 @@ export default function OperationLogsPage({ onOpenProfile }: OperationLogsPagePr
             {
               title: "操作详情",
               dataIndex: "detail",
+              width: 300,
               ellipsis: {
                 showTitle: false,
               },
               render: (detail: string) => (
                 <Tooltip title={detail} placement="topLeft">
-                  <div className="text-gray-700 max-w-xs">{detail}</div>
+                  <div className="text-gray-700 max-w-[300px] overflow-hidden whitespace-nowrap text-ellipsis">{detail}</div>
                 </Tooltip>
               ),
             },
           ]}
-        />
-      </Card>
-      
+            />
+          </div>
+        </div>
+      </div>
+
       <AchievementDetailModal
         achievement={selectedAchievement}
         isOpen={isDetailModalOpen}

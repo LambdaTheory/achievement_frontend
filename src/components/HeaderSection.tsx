@@ -18,7 +18,7 @@ export default function HeaderSection({
   onShowDisplayedOnlyChange,
 }: HeaderSectionProps) {
   return (
-    <div className="relative">
+    <div className="relative border border-brand-primary/10 rounded-2xl">
       {/* Background Gradient */}
       <div className="absolute inset-0 bg-gradient-to-r from-blue-50/50 via-purple-50/30 to-pink-50/50 rounded-3xl blur-3xl opacity-60"></div>
 

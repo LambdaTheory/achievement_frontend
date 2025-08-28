@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Card, Table, Tag, Typography, Input, Space, Button, Modal, Form } from 'antd';
+import { Table, Tag, Input, Space, Button, Modal, Form } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { notificationsService, type NotificationTemplateItem } from '@/services/notifications';
 import { ApiError, errorHandler } from '@/utils/api';
@@ -65,35 +65,79 @@ export default function NotificationTemplatesPage() {
   ], []);
 
   return (
-    <div className="space-y-4">
-      <Typography.Title level={3}>通知模板管理</Typography.Title>
-      <Card>
-        <Space style={{ marginBottom: 12, display: 'flex', justifyContent: 'space-between', width: '100%' }} align="center">
-          <Space>
-          <Input
-            placeholder="按类型过滤，如 achievement_granted"
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-            onPressEnter={load}
-            style={{ width: 320 }}
-            allowClear
-          />
-            <Button onClick={load}>刷新</Button>
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-8">
+      <div className="max-w-full mx-auto ">
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">通知模板管理</h1>
+            <p className="text-gray-600">管理和配置系统通知模板</p>
+          </div>
+          <Space size="middle">
+            <Button type="primary" onClick={() => setEditing({})} size="large" style={{ borderRadius: "8px" }}>新增模板</Button>
           </Space>
-          <Button type="primary" onClick={() => setEditing({})}>新增模板</Button>
-        </Space>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+          <div className="flex gap-4 items-center">
+            <Input
+              placeholder="按类型过滤，如 achievement_granted"
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+              onPressEnter={load}
+              style={{ width: 320, borderRadius: "6px" }}
+              allowClear
+            />
+            <Button onClick={load} style={{ borderRadius: "6px" }}>刷新</Button>
+          </div>
+        </div>
+
         {error && (
-          <div className="p-2 mb-3 bg-red-50 border border-red-200 text-red-600 rounded text-sm">{error}</div>
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm shadow-sm">
+            <div className="flex items-center">
+              {error}
+            </div>
+          </div>
         )}
-        <Table
-          size="small"
-          rowKey={(r) => r.id}
-          loading={loading}
-          dataSource={data}
-          columns={columns as any}
-          pagination={{ pageSize: 10 }}
-        />
-      </Card>
+
+        {loading ? (
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-16">
+            <div className="flex flex-col items-center justify-center">
+              <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-4"></div>
+              <span className="text-gray-600 font-medium">加载中...</span>
+            </div>
+          </div>
+        ) : data.length === 0 ? (
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-16">
+            <div className="text-center">
+              <p className="text-gray-500 text-lg font-medium">暂无通知模板</p>
+              <p className="text-gray-400 text-sm mt-2">
+                还没有创建任何通知模板，点击上方按钮开始创建
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+            <Table
+              size="middle"
+              rowKey={(r) => r.id}
+              loading={loading}
+              dataSource={data}
+              columns={columns as any}
+              bordered={false}
+              pagination={{
+                pageSize: 10,
+                showSizeChanger: false,
+                showQuickJumper: true,
+                style: { marginTop: "16px" },
+              }}
+              style={{
+                borderRadius: "8px",
+                overflow: "hidden",
+              }}
+            />
+          </div>
+        )}
+      </div>
 
       <Modal
         open={!!editing}

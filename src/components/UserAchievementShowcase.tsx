@@ -23,7 +23,8 @@ type ShowcaseItem = {
 
 export default function UserAchievementShowcase({
   userId: propUserId,
-}: { userId?: string } = {}) {
+  onlyShowOwned = false,
+}: { userId?: string; onlyShowOwned?: boolean } = {}) {
   const [currentUser, setCurrentUser] = useState<UserInfo | null>(null);
   const [rarities, setRarities] = useState<RarityOption[]>([]);
   const [allAchievements, setAllAchievements] = useState<Achievement[]>([]);
@@ -163,11 +164,18 @@ export default function UserAchievementShowcase({
   }, [userDisplayed, allAchievements]);
 
   const showcase: ShowcaseItem[] = useMemo(() => {
-    if (!showDisplayedOnly) return showcaseAll;
-    // 开关开启：若未配置展示，则回退到“仅展示已获得的成就”（不给别人看未获得）
+    // 如果设置了onlyShowOwned，无论什么模式都只显示已获得的成就
+    if (onlyShowOwned) {
+      return showcaseOwnedOnly;
+    }
+    
+    if (!showDisplayedOnly) {
+      return showcaseAll;
+    }
+    // 开关开启：若未配置展示，则回退到"仅展示已获得的成就"（不给别人看未获得）
     if (showcaseDisplayed.length === 0) return showcaseOwnedOnly;
     return showcaseDisplayed;
-  }, [showDisplayedOnly, showcaseAll, showcaseDisplayed, showcaseOwnedOnly]);
+  }, [showDisplayedOnly, showcaseAll, showcaseDisplayed, showcaseOwnedOnly, onlyShowOwned]);
 
   useEffect(() => {
     const map: Record<number, number> = {};

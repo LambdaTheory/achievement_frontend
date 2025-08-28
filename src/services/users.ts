@@ -61,13 +61,43 @@ export const userService = {
   /**
    * 获取通讯录（在职员工基础信息）
    */
-  async getDirectory(): Promise<Array<{ id: string; name: string; nickname?: string; avatar?: string }>> {
-    const raw = await api.get<Array<{ userId: string; name: string; nickname?: string | null; avatarUrl?: string | null }>>('/users/directory');
+  async getDirectory(): Promise<Array<{ 
+    id: string; 
+    name: string; 
+    nickname?: string; 
+    avatar?: string;
+    level?: number;
+    totalExp?: number;
+    joinDate?: string;
+    likeStats?: {
+      userLikes: { today: number; total: number };
+      achievementLikes: { today: number; total: number };
+      totalLikes: { today: number; total: number };
+    };
+  }>> {
+    const raw = await api.get<Array<{ 
+      userId: string; 
+      name: string; 
+      nickname?: string | null; 
+      avatarUrl?: string | null;
+      level?: number;
+      totalExp?: number;
+      joinDate?: string;
+      likeStats?: {
+        userLikes: { today: number; total: number };
+        achievementLikes: { today: number; total: number };
+        totalLikes: { today: number; total: number };
+      };
+    }>>('/users/directory');
     return raw.map(u => ({
       id: u.userId,
       name: u.name,
       nickname: u.nickname || undefined,
       avatar: u.avatarUrl || undefined,
+      level: u.level,
+      totalExp: u.totalExp,
+      joinDate: u.joinDate,
+      likeStats: u.likeStats,
     }));
   },
 

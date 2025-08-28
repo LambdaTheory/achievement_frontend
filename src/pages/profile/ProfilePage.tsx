@@ -272,7 +272,7 @@ export default function ProfilePage({ userId, onBackToContacts }: { userId: stri
         {/* Right Side - Achievements */}
         <div className="lg:col-span-3">
           <div className="bg-white rounded-xl p-8 shadow-sm border border-gray-200 h-full">
-            <UserAchievementShowcase userId={user.id} />
+            <UserAchievementShowcase userId={user.id} onlyShowOwned={true} />
           </div>
         </div>
       </div>

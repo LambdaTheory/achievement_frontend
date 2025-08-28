@@ -6,6 +6,23 @@ type DirectoryUser = {
   name: string;
   nickname?: string;
   avatar?: string;
+  level?: number;
+  totalExp?: number;
+  joinDate?: string;
+  likeStats?: {
+    userLikes: {
+      today: number;
+      total: number;
+    };
+    achievementLikes: {
+      today: number;
+      total: number;
+    };
+    totalLikes: {
+      today: number;
+      total: number;
+    };
+  };
 };
 
 export interface ContactsProps {
@@ -64,14 +81,19 @@ export default function Contacts({ onOpenProfile }: ContactsProps) {
   }
 
   return (
-    <div className="min-h-screen bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="space-y-8 fade-in">
-          {/* Enhanced Header */}
-          <div className="py-8">
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
-              {/* Enhanced Search & Controls */}
-              <div className="flex flex-col sm:flex-row gap-4 w-full justify-end">
+    <div className="min-h-screen bg-gray-50 py-8">
+      <div className="max-w-full mx-auto">
+        {/* 标题区域 */}
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">团队通讯录</h1>
+          <p className="text-gray-600">查看和搜索团队成员信息</p>
+        </div>
+
+        {/* 内容区域 */}
+        <div className="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
+          {/* 搜索区域 */}
+          <div className="p-6 border-b border-gray-200 bg-gray-50">
+            <div className="flex flex-col sm:flex-row gap-4 w-full justify-end">
                 <div className="relative ">
                   <div className="absolute left-4 top-1/2 transform -translate-y-1/2 text-text-muted">
                     <svg
@@ -165,78 +187,10 @@ export default function Contacts({ onOpenProfile }: ContactsProps) {
                   </button>
                 </div>
               </div>
-            </div>
           </div>
 
-          {/* Enhanced Stats */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="bg-gradient-to-r from-green-500 to-teal-500 rounded-2xl p-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl flex items-center justify-center">
-                  <span className="text-white text-xl">👥</span>
-                </div>
-                <div>
-                  <div className="text-3xl font-bold text-white">
-                    {users.length}
-                  </div>
-                  <div className="text-white text-sm font-medium">
-                    总成员数
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-gradient-to-r from-blue-500 to-purple-500 rounded-2xl p-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl flex items-center justify-center">
-                  <span className="text-white text-xl">🔍</span>
-                </div>
-                <div>
-                  <div className="text-3xl font-bold text-white">
-                    {filteredUsers.length}
-                  </div>
-                  <div className="text-white text-sm font-medium">
-                    搜索结果
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-gradient-to-r from-pink-500 to-rose-500 rounded-2xl p-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl flex items-center justify-center">
-                  <span className="text-white text-xl">✨</span>
-                </div>
-                <div>
-                  <div className="text-3xl font-bold text-white">
-                    {users.filter((u) => u.nickname).length}
-                  </div>
-                  <div className="text-white text-sm font-medium">
-                    有昵称成员
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-gradient-to-r from-orange-500 to-yellow-500 rounded-2xl p-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl flex items-center justify-center">
-                  <span className="text-white text-xl">🌟</span>
-                </div>
-                <div>
-                  <div className="text-3xl font-bold text-white">
-                    {users.filter((u) => u.avatar).length}
-                  </div>
-                  <div className="text-white text-sm font-medium">
-                    有头像成员
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Enhanced User List */}
-          <div className="bg-white rounded-2xl border border-gray-300 shadow-lg p-8">
+          {/* 用户列表区域 */}
+          <div className="p-8">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-bold text-text-primary flex items-center gap-3">
                 <span className="text-2xl">👨‍👩‍👧‍👦</span>
@@ -292,7 +246,7 @@ export default function Contacts({ onOpenProfile }: ContactsProps) {
                     onClick={() => onOpenProfile?.(user.id)}
                     className={`group relative cursor-pointer transition-all duration-300 ${
                       viewMode === "grid"
-                        ? "card-base p-6 hover-lift"
+                        ? "card-base p-4 hover-lift"
                         : "flex items-center gap-4 p-4 bg-white rounded-2xl border border-gray-300 hover:border-emerald-300 hover:shadow-lg"
                     }`}
                     style={{
@@ -302,7 +256,7 @@ export default function Contacts({ onOpenProfile }: ContactsProps) {
                     {viewMode === "grid" ? (
                       <>
                         {/* Grid View */}
-                        <div className="flex flex-col items-center text-center space-y-4">
+                        <div className="flex flex-col items-center text-center space-y-3">
                           <div className="relative">
                             <div className="absolute inset-0 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-full blur opacity-0 group-hover:opacity-30 transition-opacity duration-300"></div>
                             <div className="relative w-16 h-16 rounded-full overflow-hidden border-3 border-white shadow-lg group-hover:scale-110 transition-transform duration-300">
@@ -318,25 +272,41 @@ export default function Contacts({ onOpenProfile }: ContactsProps) {
                                 </div>
                               )}
                             </div>
-                            <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-green-500 rounded-full border-2 border-white flex items-center justify-center">
-                              <div className="w-2 h-2 bg-white rounded-full"></div>
-                            </div>
+                            {/* 等级徽章 */}
+                            {user.level !== undefined && (
+                              <div className="absolute -top-2 -right-2 px-2 py-1 bg-gradient-to-r from-purple-500 to-indigo-600 rounded-full border-2 border-white shadow-lg flex items-center justify-center">
+                                <span className="text-[10px] font-bold text-white">Lv{user.level}</span>
+                              </div>
+                            )}
                           </div>
 
                           <div className="space-y-1">
-                            <h3 className="font-bold text-text-primary group-hover:text-emerald-600 transition-colors text-lg">
+                            <h3 className="font-semibold text-text-primary group-hover:text-emerald-600 transition-colors text-base">
                               {user.name}
                             </h3>
                             {user.nickname && (
-                              <p className="text-text-muted text-sm font-medium">
+                              <p className="text-text-muted text-xs font-medium">
                                 @{user.nickname}
                               </p>
                             )}
                           </div>
 
+                          {/* 点赞统计 */}
+                          {user.likeStats && (
+                            <div className="flex items-center justify-center text-xs">
+                              <div className="flex items-center gap-1 text-red-500 bg-red-50 px-3 py-1.5 rounded-full">
+                                <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                                </svg>
+                                <span className="font-medium">{user.likeStats.totalLikes.total}</span>
+                                <span className="text-gray-500">赞</span>
+                              </div>
+                            </div>
+                          )}
+
                           <div className="flex items-center gap-2 text-xs text-text-muted group-hover:text-emerald-600 transition-colors">
                             <svg
-                              className="w-4 h-4"
+                              className="w-3 h-3"
                               fill="none"
                               stroke="currentColor"
                               viewBox="0 0 24 24"
@@ -378,17 +348,33 @@ export default function Contacts({ onOpenProfile }: ContactsProps) {
                               </div>
                             )}
                           </div>
-                          <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-white"></div>
+                          {/* 等级徽章 */}
+                          {user.level !== undefined && (
+                            <div className="absolute -top-1 -right-1 px-1.5 py-0.5 bg-gradient-to-r from-purple-500 to-indigo-600 rounded-full border-2 border-white shadow-md flex items-center justify-center">
+                              <span className="text-[10px] font-bold text-white">Lv{user.level}</span>
+                            </div>
+                          )}
                         </div>
 
                         <div className="flex-1 min-w-0">
-                          <h3 className="font-bold text-text-primary group-hover:text-emerald-600 transition-colors text-lg">
+                          <h3 className="font-semibold text-text-primary group-hover:text-emerald-600 transition-colors text-base">
                             {user.name}
                           </h3>
                           {user.nickname && (
-                            <p className="text-text-muted text-sm font-medium">
+                            <p className="text-text-muted text-xs font-medium">
                               @{user.nickname}
                             </p>
+                          )}
+                          {/* 点赞统计 */}
+                          {user.likeStats && (
+                            <div className="flex items-center mt-1 text-xs">
+                              <div className="flex items-center gap-1 text-red-500 bg-red-50 px-2 py-1 rounded-full">
+                                <svg className="w-3 h-3 fill-current" viewBox="0 0 24 24">
+                                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                                </svg>
+                                <span className="font-medium">{user.likeStats.totalLikes.total}赞</span>
+                              </div>
+                            </div>
                           )}
                         </div>
 
