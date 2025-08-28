@@ -18,9 +18,7 @@ export default function AchievementCard({
 }: AchievementCardProps) {
   return (
     <div
-      className={`relative w-full h-[112px] bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl flex items-center justify-center transition-all duration-300 overflow-hidden ${
-        owned ? rarityBorder : "border-2 border-gray-300"
-      }`}
+      className="relative w-full h-[112px] bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl flex items-center justify-center transition-all duration-300 overflow-hidden"
     >
       {/* 成就图标 */}
       <div className="relative z-10 w-24 h-24 flex items-center justify-center">
