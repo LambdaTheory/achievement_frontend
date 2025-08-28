@@ -12,14 +12,11 @@ interface AchievementCardProps {
 export default function AchievementCard({
   achievement,
   owned,
-  rarityBorder,
   showLikeCount = false,
   likeCount = 0,
 }: AchievementCardProps) {
   return (
-    <div
-      className="relative w-full h-[112px] bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl flex items-center justify-center transition-all duration-300 overflow-hidden"
-    >
+    <div className="relative w-full h-[112px] bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl flex items-center justify-center transition-all duration-300 overflow-hidden">
       {/* 成就图标 */}
       <div className="relative z-10 w-24 h-24 flex items-center justify-center">
         {achievement.iconUrl ? (
@@ -29,7 +26,7 @@ export default function AchievementCard({
             className={`w-full h-full object-contain rounded-lg transition-all duration-300 ${
               owned ? "group-hover:scale-110" : "filter grayscale opacity-50"
             }`}
-            style={{ maxWidth: '100%', maxHeight: '100%' }}
+            style={{ maxWidth: "100%", maxHeight: "100%" }}
           />
         ) : (
           <div
