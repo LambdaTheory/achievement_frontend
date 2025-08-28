@@ -1,6 +1,6 @@
 import AchievementCard from "./AchievementCard";
 import LikeRibbon from "./LikeRibbon";
-import { Badge, Tooltip } from "antd";
+import { Tooltip } from "antd";
 import type { Achievement } from "../services/achievements";
 
 type ShowcaseItem = {
@@ -58,32 +58,32 @@ export default function DisplayModeGrid({
                 showLikeCount={owned && (likeCountMap[achievement.id] ?? 0) > 0}
                 likeCount={likeCountMap[achievement.id] ?? 0}
               />
-              
+
               {/* 点赞按钮 - 独立的绝对定位元素，避免事件冒泡 */}
               {owned &&
-              propUserId &&
-              currentUser &&
-              currentUser.userId !== propUserId && (
-                <div 
-                  className="absolute -top-2 -right-2 z-50"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    e.preventDefault();
-                  }}
-                >
-                  <div className="bg-gradient-to-r from-pink-500 to-red-500 rounded-full px-2 py-1 shadow-lg">
-                    <LikeRibbon
-                      targetUserId={propUserId}
-                      achievementId={achievement.id}
-                      initialCount={likeCountMap[achievement.id] ?? 0}
-                      initialLiked={likeStatusMap[achievement.id] ?? false}
-                      onLiked={(newCount, liked) => {
-                        onLiked(achievement.id, newCount, liked);
-                      }}
-                    />
+                propUserId &&
+                currentUser &&
+                currentUser.userId !== propUserId && (
+                  <div
+                    className="absolute -top-2 -right-2 z-50"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                    }}
+                  >
+                    <div className="bg-gradient-to-r from-pink-500 to-red-500 rounded-full px-2 py-1 shadow-lg">
+                      <LikeRibbon
+                        targetUserId={propUserId}
+                        achievementId={achievement.id}
+                        initialCount={likeCountMap[achievement.id] ?? 0}
+                        initialLiked={likeStatusMap[achievement.id] ?? false}
+                        onLiked={(newCount, liked) => {
+                          onLiked(achievement.id, newCount, liked);
+                        }}
+                      />
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
             </div>
 
             {/* 成就信息卡片 - 紧凑设计 */}
@@ -96,7 +96,9 @@ export default function DisplayModeGrid({
                   }`}
                   title={achievement.name}
                 >
-                  <div className="truncate leading-tight">{achievement.name}</div>
+                  <div className="truncate leading-tight">
+                    {achievement.name}
+                  </div>
                 </div>
 
                 {/* 成就描述 - 更紧凑 */}
