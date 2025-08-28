@@ -12,11 +12,9 @@ interface AchievementCardProps {
 export default function AchievementCard({
   achievement,
   owned,
-  showLikeCount = false,
-  likeCount = 0,
 }: AchievementCardProps) {
   return (
-    <div className="relative w-full h-[112px] bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl flex items-center justify-center transition-all duration-300 overflow-hidden">
+    <div className="relative w-full h-[112px]  rounded-2xl flex items-center justify-center transition-all duration-300 overflow-hidden">
       {/* 成就图标 */}
       <div className="relative z-10 w-24 h-24 flex items-center justify-center">
         {achievement.iconUrl ? (
@@ -45,13 +43,6 @@ export default function AchievementCard({
           <div className="w-10 h-10 bg-white/95 rounded-full flex items-center justify-center backdrop-blur-sm">
             <LockOutlined className="text-gray-700 text-lg" />
           </div>
-        </div>
-      )}
-
-      {/* 点赞数显示 - 右上角 */}
-      {showLikeCount && (
-        <div className="absolute -top-2 -right-2 bg-pink-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold z-30">
-          {likeCount}
         </div>
       )}
     </div>

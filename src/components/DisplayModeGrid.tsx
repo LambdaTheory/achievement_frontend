@@ -58,33 +58,25 @@ export default function DisplayModeGrid({
                 showLikeCount={owned && (likeCountMap[achievement.id] ?? 0) > 0}
                 likeCount={likeCountMap[achievement.id] ?? 0}
               />
-
-              {/* 点赞按钮 - 独立的绝对定位元素，避免事件冒泡 */}
-              {owned &&
-                propUserId &&
-                currentUser &&
-                currentUser.userId !== propUserId && (
-                  <div
-                    className="absolute -top-2 -right-2 z-50"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      e.preventDefault();
-                    }}
-                  >
-                    <div className="bg-gradient-to-r from-pink-500 to-red-500 rounded-full px-2 py-1 shadow-lg">
-                      <LikeRibbon
-                        targetUserId={propUserId}
-                        achievementId={achievement.id}
-                        initialCount={likeCountMap[achievement.id] ?? 0}
-                        initialLiked={likeStatusMap[achievement.id] ?? false}
-                        onLiked={(newCount, liked) => {
-                          onLiked(achievement.id, newCount, liked);
-                        }}
-                      />
-                    </div>
-                  </div>
-                )}
             </div>
+
+            {/* 点赞按钮 - 放在成就图标下方 */}
+            {owned &&
+              propUserId &&
+              currentUser &&
+              currentUser.userId !== propUserId && (
+                <div className="flex justify-center mt-2">
+                  <LikeRibbon
+                    targetUserId={propUserId}
+                    achievementId={achievement.id}
+                    initialCount={likeCountMap[achievement.id] ?? 0}
+                    initialLiked={likeStatusMap[achievement.id] ?? false}
+                    onLiked={(newCount, liked) => {
+                      onLiked(achievement.id, newCount, liked);
+                    }}
+                  />
+                </div>
+              )}
 
             {/* 成就信息卡片 - 紧凑设计 */}
             <div className="mt-2 text-center w-full max-w-[8rem] relative">

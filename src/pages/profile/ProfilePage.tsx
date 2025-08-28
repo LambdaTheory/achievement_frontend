@@ -197,20 +197,13 @@ export default function ProfilePage({ userId, onBackToContacts }: { userId: stri
 
               {/* Likes */}
               {typeof totalLikesReceived === 'number' && (
-                <div className="bg-gradient-to-r from-pink-50 to-red-50 rounded-lg p-3 border border-pink-100">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 bg-gradient-to-br from-pink-400 to-red-400 rounded-full flex items-center justify-center">
-                        <span className="text-white text-sm">♥</span>
-                      </div>
-                      <div>
-                        <div className="text-sm font-medium text-gray-700">获赞数</div>
-                        <div className="text-xs text-gray-500">累计收到</div>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-xl font-bold text-pink-600">{totalLikesReceived}</div>
-                    </div>
+                <div className="flex items-center justify-center text-xs">
+                  <div className="flex items-center gap-1 text-red-500 bg-red-50 px-3 py-1.5 rounded-full">
+                    <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                      <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                    </svg>
+                    <span className="font-medium">{totalLikesReceived}</span>
+                    <span className="text-gray-500">赞</span>
                   </div>
                 </div>
               )}
@@ -241,7 +234,9 @@ export default function ProfilePage({ userId, onBackToContacts }: { userId: stri
                 }}
               >
                 <span className="flex items-center justify-center gap-2">
-                  <span>💖</span>
+                  <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                  </svg>
                   <span>
                     {likedToday
                       ? "今天已点赞"

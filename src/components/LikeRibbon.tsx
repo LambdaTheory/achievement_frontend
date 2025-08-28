@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { HeartOutlined, HeartFilled, LoadingOutlined } from "@ant-design/icons";
 import { achievementService } from "../services/achievements";
 import { showError } from "../utils/notification";
 
@@ -25,7 +26,7 @@ export default function LikeRibbon({
     // 阻止事件冒泡，防止触发父级的点击事件（查看成就详情）
     e.stopPropagation();
     e.preventDefault();
-    
+
     if (liked || loading) return;
     setLoading(true);
 
@@ -48,19 +49,21 @@ export default function LikeRibbon({
     <button
       onClick={(e) => handleLike(e)}
       disabled={liked || loading}
-      className={`inline-flex items-center gap-1  py-1 text-xs font-medium transition-all duration-200 ${
+      className={`inline-flex items-center gap-1 px-3 py-1 text-xs font-medium transition-all duration-200 rounded-full ${
         liked
-          ? "text-white cursor-not-allowed opacity-75"
-          : "text-white hover:bg-white/20 active:scale-95"
+          ? "bg-gradient-to-r from-pink-500 to-red-500 text-white cursor-default"
+          : "bg-gray-500/80 text-white hover:bg-gray-400/90 active:scale-95 cursor-pointer hover:shadow-md"
       }`}
       title={liked ? "已点赞" : "点赞"}
     >
       {loading ? (
-        <div className="w-3 h-3 border border-white/30 border-t-white rounded-full animate-spin"></div>
+        <LoadingOutlined className="text-white animate-spin" />
+      ) : liked ? (
+        <HeartFilled className="text-white" />
       ) : (
-        <span>{liked ? "💖" : "🤍"}</span>
+        <HeartOutlined className="text-white hover:scale-110 transition-transform animate-pulse" />
       )}
-      <span>{likeCount}</span>
+      <span className={liked ? "font-semibold" : ""}>{likeCount}</span>
     </button>
   );
 }
