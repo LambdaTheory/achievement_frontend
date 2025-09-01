@@ -178,41 +178,45 @@ export default function AchievementsList() {
   // 批量编辑分类处理函数
   const handleBatchEdit = async (values: { category: string }) => {
     if (selectedRowKeys.length === 0) {
-      message.warning('请先选择要编辑的成就');
+      message.warning("请先选择要编辑的成就");
       return;
     }
 
-    const achievementIds = selectedRowKeys.map(key => Number(key));
-    console.log('[前端] 开始批量编辑分类', {
+    const achievementIds = selectedRowKeys.map((key) => Number(key));
+    console.log("[前端] 开始批量编辑分类", {
       selectedRowKeys,
       achievementIds,
       targetCategory: values.category,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
 
     setBatchEditLoading(true);
     try {
-      console.log('[前端] 调用API进行批量更新...');
-      const result = await achievementService.batchUpdateCategory(achievementIds, values.category);
-      
-      console.log('[前端] 批量更新成功', result);
+      console.log("[前端] 调用API进行批量更新...");
+      const result = await achievementService.batchUpdateCategory(
+        achievementIds,
+        values.category
+      );
+
+      console.log("[前端] 批量更新成功", result);
       message.success(`成功更新 ${result.updatedCount} 个成就的分类`);
       setIsBatchEditModalOpen(false);
       setSelectedRowKeys([]);
       fetchData(); // 重新获取数据
     } catch (error) {
-      console.error('[前端] 批量更新分类失败:', {
+      console.error("[前端] 批量更新分类失败:", {
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
         response: (error as any)?.response?.data,
         status: (error as any)?.response?.status,
         achievementIds,
-        targetCategory: values.category
+        targetCategory: values.category,
       });
-      
+
       // 显示更详细的错误信息
-      const errorMessage = (error as any)?.response?.data?.error || 
-                          (error instanceof Error ? error.message : '批量更新分类失败');
+      const errorMessage =
+        (error as any)?.response?.data?.error ||
+        (error instanceof Error ? error.message : "批量更新分类失败");
       message.error(`批量更新分类失败: ${errorMessage}`);
     } finally {
       setBatchEditLoading(false);
@@ -225,8 +229,10 @@ export default function AchievementsList() {
     onChange: (newSelectedRowKeys: React.Key[]) => {
       setSelectedRowKeys(newSelectedRowKeys);
     },
-    getCheckboxProps: (record: Achievement) => ({
-      disabled: !(currentUser?.permissions?.includes("achievement:write") ?? false), // 没有写权限时禁用选择
+    getCheckboxProps: () => ({
+      disabled: !(
+        currentUser?.permissions?.includes("achievement:write") ?? false
+      ), // 没有写权限时禁用选择
     }),
   };
 
@@ -480,7 +486,8 @@ export default function AchievementsList() {
                 收回成就
               </Button>
             )}
-            {(currentUser?.permissions?.includes("achievement:write") ?? false) && (
+            {(currentUser?.permissions?.includes("achievement:write") ??
+              false) && (
               <Button
                 icon={<EditTwoTone />}
                 onClick={() => setIsBatchEditModalOpen(true)}
@@ -591,7 +598,11 @@ export default function AchievementsList() {
               rowKey="id"
               columns={columns}
               dataSource={items}
-              rowSelection={(currentUser?.permissions?.includes("achievement:write") ?? false) ? rowSelection : undefined}
+              rowSelection={
+                currentUser?.permissions?.includes("achievement:write") ?? false
+                  ? rowSelection
+                  : undefined
+              }
               size="middle"
               bordered={false}
               pagination={{
@@ -669,7 +680,7 @@ export default function AchievementsList() {
           loadCategories();
         }}
       />
-      
+
       <Modal
         title="批量编辑分类"
         open={isBatchEditModalOpen}
@@ -677,14 +688,11 @@ export default function AchievementsList() {
         footer={null}
         width={500}
       >
-        <Form
-          onFinish={handleBatchEdit}
-          layout="vertical"
-        >
+        <Form onFinish={handleBatchEdit} layout="vertical">
           <Form.Item
             label={`已选择 ${selectedRowKeys.length} 个成就`}
             name="category"
-            rules={[{ required: true, message: '请选择分类' }]}
+            rules={[{ required: true, message: "请选择分类" }]}
           >
             <Select
               placeholder="选择新的分类"
@@ -696,7 +704,11 @@ export default function AchievementsList() {
           </Form.Item>
           <Form.Item>
             <Space>
-              <Button type="primary" htmlType="submit" loading={batchEditLoading}>
+              <Button
+                type="primary"
+                htmlType="submit"
+                loading={batchEditLoading}
+              >
                 确认更新
               </Button>
               <Button onClick={() => setIsBatchEditModalOpen(false)}>

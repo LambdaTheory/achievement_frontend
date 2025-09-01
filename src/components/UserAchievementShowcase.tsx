@@ -78,16 +78,21 @@ export default function UserAchievementShowcase({
           try {
             const pairs = owned
               .filter((u) => u.status === "active")
-              .map((u) => ({ userId: propUserId, achievementId: u.achievementId }));
-            
+              .map((u) => ({
+                userId: propUserId,
+                achievementId: u.achievementId,
+              }));
+
             if (pairs.length > 0) {
-              const likeStatuses = await achievementService.likeBatchStatus(pairs);
+              const likeStatuses = await achievementService.likeBatchStatus(
+                pairs
+              );
               likeStatuses.forEach((status) => {
                 statusMap[status.achievementId] = status.liked;
               });
             }
           } catch (error) {
-            console.error('批量查询点赞状态失败:', error);
+            console.error("批量查询点赞状态失败:", error);
           }
         }
         setLikeStatusMap(statusMap);
@@ -99,8 +104,6 @@ export default function UserAchievementShowcase({
     };
     bootstrap();
   }, [propUserId]);
-
-  
 
   const rarityOrderMap = useMemo(() => {
     const byOrder = [...rarities].sort((a, b) => b.exp - a.exp); // exp 高的稀有度视为更高
@@ -145,20 +148,6 @@ export default function UserAchievementShowcase({
     return showcaseAll.filter((i) => i.owned);
   }, [showcaseAll]);
 
-  const showcaseDisplayed: ShowcaseItem[] = useMemo(() => {
-    // 按服务端排序（display_order），全部为 owned
-    // 为确保数据完整性，从 allAchievements 中获取完整的成就信息
-    const items: ShowcaseItem[] = userDisplayed.map((ua) => {
-      // 从 allAchievements 中找到对应的完整成就信息
-      const fullAchievement = allAchievements.find(a => a.id === ua.achievementId);
-      return {
-        achievement: fullAchievement || ua.achievement, // 优先使用完整信息，回退到原始数据
-        owned: true,
-      };
-    });
-    return items;
-  }, [userDisplayed, allAchievements]);
-
   const showcase: ShowcaseItem[] = useMemo(() => {
     // 如果设置了onlyShowOwned（个人页面模式），显示所有已获得的成就
     if (onlyShowOwned) {
@@ -193,11 +182,13 @@ export default function UserAchievementShowcase({
     const ownedAchievementIds = userOwned
       .filter((u) => u.status === "active")
       .map((u) => u.achievementId);
-    
+
     if (userDisplayed.length > 0) {
       // 使用已配置的展示顺序，并补充未在展示中的成就
       const displayedIds = userDisplayed.map((u) => u.achievementId);
-      const notDisplayedIds = ownedAchievementIds.filter(id => !displayedIds.includes(id));
+      const notDisplayedIds = ownedAchievementIds.filter(
+        (id) => !displayedIds.includes(id)
+      );
       setOrderedIds([...displayedIds, ...notDisplayedIds]);
     } else {
       // 使用默认顺序（按获得顺序）
@@ -226,10 +217,7 @@ export default function UserAchievementShowcase({
     if (!currentUser) return;
     try {
       // 顺序即为展示顺序，使用当前 orderedIds 的顺序
-      await achievementService.setUserDisplayed(
-        currentUser.userId,
-        orderedIds
-      );
+      await achievementService.setUserDisplayed(currentUser.userId, orderedIds);
       // 保存成功后刷新展示列表
       const refreshed = await achievementService.getUserDisplayed(
         currentUser.userId
@@ -282,7 +270,9 @@ export default function UserAchievementShowcase({
           />
         </div>
       ) : showcase.length === 0 ? (
-        <EmptyState isViewingOthers={!!propUserId && propUserId !== currentUser?.userId} />
+        <EmptyState
+          isViewingOthers={!!propUserId && propUserId !== currentUser?.userId}
+        />
       ) : (
         <DisplayModeGrid
           showcaseItems={showcase}

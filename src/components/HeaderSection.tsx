@@ -11,7 +11,6 @@ export default function HeaderSection({
   currentUser,
   editing,
   onEditToggle,
-  onCancelEdit,
 }: HeaderSectionProps) {
   return (
     <div className="relative border border-brand-primary/10 rounded-2xl">
