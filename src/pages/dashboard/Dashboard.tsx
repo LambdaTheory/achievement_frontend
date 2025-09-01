@@ -5,6 +5,7 @@ import { ApiError, errorHandler, api } from '@/utils/api';
 import UserAchievementShowcase from '@/components/UserAchievementShowcase';
 import { Link } from 'react-router-dom';
 import { showError } from '@/utils/notification';
+import { Tooltip } from 'antd';
 
 
 export default function Dashboard() {
@@ -208,7 +209,11 @@ export default function Dashboard() {
                   </div>
                   <p className="text-text-muted text-sm mb-4">
                     {latestSelfDesc ? (
-                      <span className="line-clamp-2">{latestSelfDesc.replace(/[#*`]/g, '').substring(0, 50)}...</span>
+                      <Tooltip title={latestSelfDesc.replace(/[#*`]/g, '')} placement="bottom">
+                        <span className="line-clamp-2 cursor-help">
+                          {latestSelfDesc.replace(/[#*`]/g, '').substring(0, 50)}...
+                        </span>
+                      </Tooltip>
                     ) : (
                       '海纳百川，有容乃大'
                     )}

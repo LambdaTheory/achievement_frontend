@@ -30,9 +30,9 @@ export default function UserAchievementShowcase({
   const [allAchievements, setAllAchievements] = useState<Achievement[]>([]);
   const [userOwned, setUserOwned] = useState<UserAchievement[]>([]);
   const [userDisplayed, setUserDisplayed] = useState<UserAchievement[]>([]);
-  const [showDisplayedOnly, setShowDisplayedOnly] = useState(false);
+
   const [editing, setEditing] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [orderedIds, setOrderedIds] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [likeCountMap, setLikeCountMap] = useState<Record<number, number>>({});
@@ -100,12 +100,7 @@ export default function UserAchievementShowcase({
     bootstrap();
   }, [propUserId]);
 
-  // 查看他人主页时，默认只展示“展示中的成就”并隐藏切换
-  useEffect(() => {
-    if (propUserId) {
-      setShowDisplayedOnly(true);
-    }
-  }, [propUserId]);
+  
 
   const rarityOrderMap = useMemo(() => {
     const byOrder = [...rarities].sort((a, b) => b.exp - a.exp); // exp 高的稀有度视为更高
@@ -165,25 +160,13 @@ export default function UserAchievementShowcase({
   }, [userDisplayed, allAchievements]);
 
   const showcase: ShowcaseItem[] = useMemo(() => {
-    // 如果设置了onlyShowOwned（个人页面模式）
+    // 如果设置了onlyShowOwned（个人页面模式），显示所有已获得的成就
     if (onlyShowOwned) {
-      if (showDisplayedOnly) {
-        // "精选展示"tab：显示用户设置的展示排序
-        if (showcaseDisplayed.length === 0) return showcaseOwnedOnly;
-        return showcaseDisplayed;
-      } else {
-        // "全部成就"tab：显示所有已获得的成就
-        return showcaseOwnedOnly;
-      }
+      return showcaseOwnedOnly;
     }
-    
-    if (!showDisplayedOnly) {
-      return showcaseAll;
-    }
-    // 开关开启：若未配置展示，则回退到"仅展示已获得的成就"（不给别人看未获得）
-    if (showcaseDisplayed.length === 0) return showcaseOwnedOnly;
-    return showcaseDisplayed;
-  }, [showDisplayedOnly, showcaseAll, showcaseDisplayed, showcaseOwnedOnly, onlyShowOwned]);
+    // 其他情况显示所有成就
+    return showcaseAll;
+  }, [showcaseAll, showcaseOwnedOnly, onlyShowOwned]);
 
   useEffect(() => {
     const map: Record<number, number> = {};
@@ -195,22 +178,36 @@ export default function UserAchievementShowcase({
     setLikeCountMap(map);
   }, [userOwned]);
 
-  const toggleSelected = (id: number) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
+  const handleReorder = (fromIndex: number, toIndex: number) => {
+    setOrderedIds((prev) => {
+      const newOrder = [...prev];
+      const [movedItem] = newOrder.splice(fromIndex, 1);
+      newOrder.splice(toIndex, 0, movedItem);
+      return newOrder;
+    });
   };
 
   const startEdit = () => {
     setEditing(true);
-    // 初始选中为已配置展示的 ID
-    const initial = userDisplayed.map((u) => u.achievementId);
-    setSelectedIds(initial);
+    // 初始化为所有已获得成就的ID，如果有已配置的展示顺序则使用，否则使用默认顺序
+    const ownedAchievementIds = userOwned
+      .filter((u) => u.status === "active")
+      .map((u) => u.achievementId);
+    
+    if (userDisplayed.length > 0) {
+      // 使用已配置的展示顺序，并补充未在展示中的成就
+      const displayedIds = userDisplayed.map((u) => u.achievementId);
+      const notDisplayedIds = ownedAchievementIds.filter(id => !displayedIds.includes(id));
+      setOrderedIds([...displayedIds, ...notDisplayedIds]);
+    } else {
+      // 使用默认顺序（按获得顺序）
+      setOrderedIds(ownedAchievementIds);
+    }
   };
 
   const cancelEdit = () => {
     setEditing(false);
-    setSelectedIds([]);
+    setOrderedIds([]);
   };
 
   const handleAchievementClick = (achievement: Achievement) => {
@@ -228,10 +225,10 @@ export default function UserAchievementShowcase({
   const saveEdit = async () => {
     if (!currentUser) return;
     try {
-      // 顺序即为展示顺序，使用当前 selectedIds 的顺序
+      // 顺序即为展示顺序，使用当前 orderedIds 的顺序
       await achievementService.setUserDisplayed(
         currentUser.userId,
-        selectedIds
+        orderedIds
       );
       // 保存成功后刷新展示列表
       const refreshed = await achievementService.getUserDisplayed(
@@ -268,20 +265,18 @@ export default function UserAchievementShowcase({
         propUserId={propUserId}
         currentUser={currentUser}
         editing={editing}
-        showDisplayedOnly={showDisplayedOnly}
         onEditToggle={() => (editing ? cancelEdit() : startEdit())}
         onCancelEdit={cancelEdit}
-        onShowDisplayedOnlyChange={setShowDisplayedOnly}
       />
 
       {/* Enhanced Content */}
       {editing ? (
         <div className="space-y-8">
-          <EditModeInstructions selectedCount={selectedIds.length} />
+          <EditModeInstructions selectedCount={orderedIds.length} />
           <EditModeGrid
             showcaseOwnedOnly={showcaseOwnedOnly}
-            selectedIds={selectedIds}
-            onToggleSelected={toggleSelected}
+            orderedIds={orderedIds}
+            onReorder={handleReorder}
             onCancel={cancelEdit}
             onSave={saveEdit}
           />

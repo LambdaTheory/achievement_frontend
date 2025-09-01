@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Achievement } from "../services/achievements";
 
 type ShowcaseItem = {
@@ -7,91 +8,119 @@ type ShowcaseItem = {
 
 interface EditModeGridProps {
   showcaseOwnedOnly: ShowcaseItem[];
-  selectedIds: number[];
-  onToggleSelected: (id: number) => void;
+  orderedIds: number[];
+  onReorder: (fromIndex: number, toIndex: number) => void;
   onCancel: () => void;
   onSave: () => void;
 }
 
 export default function EditModeGrid({
   showcaseOwnedOnly,
-  selectedIds,
-  onToggleSelected,
+  orderedIds,
+  onReorder,
   onCancel,
   onSave,
 }: EditModeGridProps) {
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+
+  const handleDragStart = (e: React.DragEvent, index: number) => {
+    setDraggedIndex(index);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/html", e.currentTarget.outerHTML);
+  };
+
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    setDragOverIndex(index);
+  };
+
+  const handleDragLeave = () => {
+    setDragOverIndex(null);
+  };
+
+  const handleDrop = (e: React.DragEvent, dropIndex: number) => {
+    e.preventDefault();
+    if (draggedIndex !== null && draggedIndex !== dropIndex) {
+      onReorder(draggedIndex, dropIndex);
+    }
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+  };
+
   return (
     <>
-      {/* Enhanced Achievement Grid for Editing */}
+      {/* Enhanced Achievement Grid for Drag & Drop Sorting */}
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6">
-        {showcaseOwnedOnly.map(({ achievement }) => {
-          const isSelected = selectedIds.includes(achievement.id);
-          const selectionOrder = selectedIds.indexOf(achievement.id) + 1;
+        {orderedIds.map((achievementId, index) => {
+          const achievement = showcaseOwnedOnly.find(item => item.achievement.id === achievementId)?.achievement;
+          if (!achievement) return null;
+          
+          const displayOrder = index + 1;
+          const isDragging = draggedIndex === index;
+          const isDragOver = dragOverIndex === index;
 
           return (
-            <button
+            <div
               key={achievement.id}
-              onClick={() => onToggleSelected(achievement.id)}
-              className={`group relative flex flex-col items-center p-5 rounded-3xl transition-all duration-500 transform hover:scale-105 focus:outline-none focus:ring-4 ${
-                isSelected
-                  ? "bg-gradient-to-br from-blue-50 to-indigo-100 border-2 border-blue-300 shadow-xl scale-105 focus:ring-blue-200"
-                  : "bg-white/80 backdrop-blur-sm border-2 border-gray-200 hover:border-blue-300 hover:shadow-lg focus:ring-gray-200"
+              draggable
+              onDragStart={(e) => handleDragStart(e, index)}
+              onDragOver={(e) => handleDragOver(e, index)}
+              onDragLeave={handleDragLeave}
+              onDrop={(e) => handleDrop(e, index)}
+              onDragEnd={handleDragEnd}
+              className={`group relative flex flex-col items-center p-5 rounded-3xl transition-all duration-300 cursor-move select-none ${
+                isDragging 
+                  ? "opacity-50 scale-95 bg-gradient-to-br from-gray-100 to-gray-200 border-2 border-gray-300" 
+                  : isDragOver
+                  ? "bg-gradient-to-br from-green-50 to-emerald-100 border-2 border-green-400 shadow-2xl scale-105"
+                  : "bg-gradient-to-br from-blue-50 to-indigo-100 border-2 border-blue-300 shadow-xl hover:shadow-2xl hover:scale-105"
               }`}
             >
-              {/* Selection Order Badge */}
-              {isSelected && (
-                <div className="absolute -top-2 -right-2 w-8 h-8 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center shadow-lg z-10">
-                  <span className="text-white text-sm font-bold">
-                    {selectionOrder}
-                  </span>
-                </div>
-              )}
+              {/* Drag Handle Indicator */}
+              <div className="absolute -top-1 left-1/2 transform -translate-x-1/2 w-8 h-1 bg-gray-400 rounded-full opacity-60 group-hover:opacity-100 transition-opacity"></div>
+              
+              {/* Order Badge */}
+              <div className="absolute -top-2 -right-2 w-8 h-8 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center shadow-lg z-10">
+                <span className="text-white text-sm font-bold">
+                  {displayOrder}
+                </span>
+              </div>
 
               {/* Achievement Icon */}
-              <div
-                className={`relative w-24 h-24 rounded-2xl overflow-hidden shadow-lg transition-all duration-300 ${
-                  isSelected ? "ring-4 ring-blue-200" : ""
-                }`}
-              >
+              <div className="relative w-24 h-24 rounded-2xl overflow-hidden shadow-lg ring-4 ring-blue-200">
                 {achievement.iconUrl ? (
                   <img
                     src={achievement.iconUrl}
                     alt={achievement.name}
-                    className="w-full h-full object-cover transition-all duration-300 group-hover:scale-110"
+                    className="w-full h-full object-cover transition-all duration-300 group-hover:scale-110 pointer-events-none"
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-sm font-medium bg-gradient-to-br from-gray-100 to-gray-200 text-gray-600">
                     🏆
                   </div>
                 )}
-
-                {/* Selection Overlay */}
-                {isSelected && (
-                  <div className="absolute inset-0 bg-blue-500/20 flex items-center justify-center">
-                    <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center shadow-lg">
-                      <span className="text-blue-600 text-lg">✓</span>
-                    </div>
-                  </div>
-                )}
               </div>
 
               {/* Achievement Info */}
-              <div className="mt-4 text-center">
+              <div className="mt-4 text-center pointer-events-none">
                 <div
-                  className={`text-sm font-semibold truncate max-w-[7rem] transition-colors ${
-                    isSelected ? "text-blue-700" : "text-gray-700"
-                  }`}
+                  className="text-sm font-semibold truncate max-w-[7rem] text-blue-700"
                   title={achievement.name}
                 >
                   {achievement.name}
                 </div>
-                {isSelected && (
-                  <div className="mt-1 text-xs text-blue-600 font-medium animate-pulse">
-                    第 {selectionOrder} 个
-                  </div>
-                )}
+                <div className="mt-1 text-xs text-blue-600 font-medium">
+                  第 {displayOrder} 位
+                </div>
               </div>
-            </button>
+            </div>
           );
         })}
       </div>
@@ -99,9 +128,7 @@ export default function EditModeGrid({
       {/* Enhanced Action Buttons */}
       <div className="flex items-center justify-between pt-6 border-t border-gray-200">
         <div className="text-sm text-gray-500">
-          {selectedIds.length > 0
-            ? `已选择 ${selectedIds.length} 个成就`
-            : "请选择要展示的成就"}
+          共 {orderedIds.length} 个成就，拖动成就卡片调整展示顺序
         </div>
         <div className="flex items-center gap-4">
           <button
@@ -112,14 +139,9 @@ export default function EditModeGrid({
           </button>
           <button
             onClick={onSave}
-            disabled={selectedIds.length === 0}
-            className={`px-8 py-3 rounded-2xl font-semibold transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 ${
-              selectedIds.length > 0
-                ? "bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-lg hover:shadow-xl hover:from-blue-600 hover:to-indigo-700 focus:ring-blue-200"
-                : "bg-gray-200 text-gray-400 cursor-not-allowed"
-            }`}
+            className="px-8 py-3 rounded-2xl font-semibold transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-lg hover:shadow-xl hover:from-blue-600 hover:to-indigo-700 focus:ring-blue-200"
           >
-            保存展示
+            保存顺序
           </button>
         </div>
       </div>

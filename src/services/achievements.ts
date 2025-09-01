@@ -185,6 +185,11 @@ export const achievementService = {
     return api.delete<null>(`/achievements/${id}`);
   },
 
+  // 批量更新成就分类
+  async batchUpdateCategory(achievementIds: number[], category: string): Promise<{ updatedCount: number; achievements: Array<{ id: number; name: string; oldCategory?: string | null; newCategory: string }> }> {
+    return api.put<{ updatedCount: number; achievements: Array<{ id: number; name: string; oldCategory?: string | null; newCategory: string }> }>('/achievements/batch/category', { achievementIds, category } as Record<string, unknown>);
+  },
+
   // 获取成就点赞用户列表
   async getAchievementLikers(userId: string, achievementId: number): Promise<Array<{ userId: string; name: string; avatarUrl?: string | null; likeDate: string }>> {
     const response = await api.get<{ likers: Array<{ id: number; likerId: string; likerName: string; likerAvatar?: string | null; likeDate: string; createdAt: Date }> }>(`/achievements/user/${userId}/${achievementId}/likers`);

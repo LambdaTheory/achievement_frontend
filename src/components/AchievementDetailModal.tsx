@@ -270,7 +270,7 @@ export default function AchievementDetailModal({
                             month: 'numeric',
                             day: 'numeric'
                           })}</span>
-                          <span className="font-semibold text-pink-500 text-xs">给你点赞了一次</span>
+                          <span className="font-semibold text-pink-500 text-xs">给TA点赞了一次</span>
                           <span className="text-pink-400 font-normal">~</span>
                         </div>
                       </div>

@@ -93,7 +93,7 @@ export default function SelfReportEditor({ onBack }: { onBack?: () => void }) {
       showWarning('请输入自述内容');
       return;
     }
-    if (content.trim().length > 200) {
+    if (content.trim().length >= 200) {
       showWarning('自述内容不能超过200字');
       return;
     }
@@ -188,7 +188,11 @@ export default function SelfReportEditor({ onBack }: { onBack?: () => void }) {
         <div className={`p-4 ${preview ? 'hidden md:block' : ''}`}>
           <textarea
             id="self-report-textarea"
-            className="w-full min-h-[360px] p-3 border rounded outline-none focus:ring-2 focus:ring-blue-500"
+            className={`w-full min-h-[360px] p-3 border rounded outline-none focus:ring-2 ${
+              content.trim().length >= 200 
+                ? 'border-red-500 focus:ring-red-500 bg-red-50' 
+                : 'border-gray-300 focus:ring-blue-500'
+            }`}
             placeholder="在此输入你的自述，支持 Markdown（最多200字）"
             value={content}
             onChange={(e) => setContent(e.target.value)}

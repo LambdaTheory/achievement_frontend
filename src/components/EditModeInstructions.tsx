@@ -13,14 +13,14 @@ export default function EditModeInstructions({ selectedCount }: EditModeInstruct
           </div>
           <div>
             <h4 className="text-lg font-semibold text-gray-800 mb-2">
-              编辑成就展示
+              调整成就展示顺序
             </h4>
             <p className="text-gray-600 leading-relaxed">
-              点击选择要展示的成就，再次点击可取消选择。保存后将按照你的选择顺序进行展示。
+              直接拖动成就卡片来调整展示顺序。所有已获得的成就都会展示，你只需要拖拽它们来重新排列。
             </p>
             <div className="mt-3 flex items-center gap-2 text-sm text-gray-500">
               <span className="w-2 h-2 bg-blue-400 rounded-full"></span>
-              <span>已选择 {selectedCount} 个成就</span>
+              <span>共 {selectedCount} 个成就待排序</span>
             </div>
           </div>
         </div>

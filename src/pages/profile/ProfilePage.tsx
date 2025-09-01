@@ -6,6 +6,7 @@ import { showError } from "@/utils/notification";
 import UserAchievementShowcase from "@/components/UserAchievementShowcase";
 import { api } from "@/utils/api";
 import { authService, type UserInfo } from "@/services/auth";
+import { Tooltip } from 'antd';
 
 export default function ProfilePage({ userId, onBackToContacts, onUserClick }: { userId: string; onBackToContacts?: () => void; onUserClick?: (userId: string) => void }) {
   const [user, setUser] = useState<User | null>(null);
@@ -206,7 +207,11 @@ export default function ProfilePage({ userId, onBackToContacts, onUserClick }: {
             </div>
             <p className="text-text-muted text-sm mb-4">
               {latestSelfDesc ? (
-                <span className="line-clamp-2">{latestSelfDesc.replace(/[#*`]/g, '').substring(0, 50)}...</span>
+                <Tooltip title={latestSelfDesc.replace(/[#*`]/g, '')} placement="bottom">
+                  <span className="line-clamp-2 cursor-help">
+                    {latestSelfDesc.replace(/[#*`]/g, '').substring(0, 50)}...
+                  </span>
+                </Tooltip>
               ) : (
                 '海纳百川，有容乃大'
               )}
@@ -312,7 +317,7 @@ export default function ProfilePage({ userId, onBackToContacts, onUserClick }: {
                                     {like.likerName}
                                   </button>
                                   <span className="font-semibold text-gray-500 text-xs mx-1">在{like.likeDate}</span>
-                                  <span className="font-semibold text-pink-500 text-xs">给你点赞了一次</span>
+                                  <span className="font-semibold text-pink-500 text-xs">给TA点赞了一次</span>
                                   <span className="text-pink-400 font-normal">~</span>
                                 </div>
                               </div>
