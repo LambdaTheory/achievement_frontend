@@ -183,5 +183,16 @@ export const achievementService = {
   },
   async remove(id: number): Promise<null> {
     return api.delete<null>(`/achievements/${id}`);
+  },
+
+  // 获取成就点赞用户列表
+  async getAchievementLikers(userId: string, achievementId: number): Promise<Array<{ userId: string; name: string; avatarUrl?: string | null; likeDate: string }>> {
+    const response = await api.get<{ likers: Array<{ id: number; likerId: string; likerName: string; likerAvatar?: string | null; likeDate: string; createdAt: Date }> }>(`/achievements/user/${userId}/${achievementId}/likers`);
+    return response.likers.map(liker => ({
+      userId: liker.likerId,
+      name: liker.likerName,
+      avatarUrl: liker.likerAvatar,
+      likeDate: liker.likeDate
+    }));
   }
 };

@@ -4,8 +4,8 @@ import {
   type Achievement,
   type PaginatedResult,
   type RarityOption,
-  type CategoryOption,
 } from "../../services/achievements";
+import { categoriesService, type Category } from "../../services/categories";
 import { ApiError, errorHandler } from "../../utils/api";
 import { showSuccess, showError } from "../../utils/notification";
 import AchievementGrantModal from "./components/AchievementGrantModal";
@@ -13,7 +13,17 @@ import AchievementRevokeModal from "./components/AchievementRevokeModal";
 import { authService, type UserInfo } from "../../services/auth";
 import AchievementEditModal from "./components/AchievementEditModal";
 import AchievementCreateModal from "./components/AchievementCreateModal";
-import { Table, Button, Input, Select, Space, Tooltip, Popconfirm, Image } from "antd";
+import CategoryManagementDrawer from "./components/CategoryManagementDrawer";
+import {
+  Table,
+  Button,
+  Input,
+  Select,
+  Space,
+  Tooltip,
+  Popconfirm,
+  Image,
+} from "antd";
 import type { ColumnsType } from "antd/es/table";
 import {
   PlusOutlined,
@@ -22,6 +32,7 @@ import {
   EditOutlined,
   SearchOutlined,
   UndoOutlined,
+  SettingOutlined,
 } from "@ant-design/icons";
 
 // 分类标签将从API动态获取
@@ -44,13 +55,14 @@ export default function AchievementsList() {
   const [rarity, setRarity] = useState("");
   const [category, setCategory] = useState("");
   const [rarities, setRarities] = useState<RarityOption[]>([]);
-  const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
 
   const [currentUser, setCurrentUser] = useState<UserInfo | null>(null);
   const [grantOpen, setGrantOpen] = useState(false);
   const [revokeOpen, setRevokeOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [categoryDrawerOpen, setCategoryDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<Achievement | null>(null);
 
   const rarityNameMap = useMemo(() => {
@@ -85,7 +97,7 @@ export default function AchievementsList() {
 
   const loadCategories = async () => {
     try {
-      const data = await achievementService.listCategories();
+      const data = await categoriesService.getActiveCategories();
       setCategories(data);
     } catch (err) {
       console.error("Failed to load categories:", err);
@@ -361,6 +373,14 @@ export default function AchievementsList() {
             <p className="text-gray-600">管理和查看所有成就信息</p>
           </div>
           <Space size="middle">
+            <Button
+              icon={<SettingOutlined />}
+              onClick={() => setCategoryDrawerOpen(true)}
+              size="large"
+              style={{ borderRadius: "8px" }}
+            >
+              分类管理
+            </Button>
             {canCreate && (
               <Button
                 type="primary"
@@ -568,6 +588,13 @@ export default function AchievementsList() {
           }}
         />
       )}
+      <CategoryManagementDrawer
+        open={categoryDrawerOpen}
+        onClose={() => setCategoryDrawerOpen(false)}
+        onCategoryUpdated={() => {
+          loadCategories();
+        }}
+      />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Modal,
   Table,
@@ -14,7 +14,12 @@ import {
   Input,
 } from "antd";
 import { showError, showSuccess } from "../../../utils/notification";
-import { UserOutlined, TrophyOutlined, SendOutlined, SearchOutlined } from "@ant-design/icons";
+import {
+  UserOutlined,
+  TrophyOutlined,
+  SendOutlined,
+  SearchOutlined,
+} from "@ant-design/icons";
 import { userService, type User } from "../../../services/users";
 import {
   achievementService,
@@ -62,6 +67,7 @@ export default function AchievementGrantModal({
   const [pendingAchievementName, setPendingAchievementName] =
     useState<string>("");
   const [searchKeyword, setSearchKeyword] = useState<string>("");
+  const [userSearchKeyword, setUserSearchKeyword] = useState<string>("");
 
   const hasPermission = useMemo(
     () => currentUserPermissions?.includes(REQUIRE_PERMISSION),
@@ -179,9 +185,28 @@ export default function AchievementGrantModal({
       render: (text: string, record: User) => (
         <Space>
           <Avatar src={record.avatar} icon={<UserOutlined />} />
-          <div>
-            <div style={{ fontWeight: 500 }}>{text}</div>
-            <div style={{ fontSize: "12px", color: "#666" }}>{record.id}</div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div
+              style={{
+                fontWeight: 500,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {text}
+            </div>
+            <div
+              style={{
+                fontSize: "12px",
+                color: "#666",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {record.id}
+            </div>
           </div>
         </Space>
       ),
@@ -209,6 +234,18 @@ export default function AchievementGrantModal({
     };
     return textMap[rarity?.toLowerCase()] || rarity;
   };
+
+  // 过滤用户（包含搜索过滤）
+  const filteredUsers = useMemo(() => {
+    if (!userSearchKeyword.trim()) return users;
+    const keyword = userSearchKeyword.toLowerCase();
+    return users.filter((user) => {
+      return (
+        user.name.toLowerCase().includes(keyword) ||
+        user.id.toLowerCase().includes(keyword)
+      );
+    });
+  }, [users, userSearchKeyword]);
 
   // 按稀有度分组成就（包含搜索过滤）
   const groupedAchievements = useMemo(() => {
@@ -241,6 +278,49 @@ export default function AchievementGrantModal({
 
     return groups;
   }, [achievements, searchKeyword]);
+
+  // 缓存搜索框变更函数，避免重渲染
+  const handleUserSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setUserSearchKeyword(e.target.value);
+  }, []);
+
+  // 缓存用户选择变更函数，避免重渲染
+  const handleUserSelectionChange = useCallback((selectedKeys: React.Key[]) => {
+    setSelectedUserIds(selectedKeys as string[]);
+  }, []);
+
+  // 缓存用户卡片标题，避免重渲染
+  const userCardTitle = useMemo(() => {
+    return (
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
+        <span>{`选择用户 (已选择 ${selectedUserIds.length} 人)`}</span>
+        <Input
+          placeholder="搜索用户名称或ID"
+          prefix={<SearchOutlined />}
+          value={userSearchKeyword}
+          onChange={handleUserSearchChange}
+          allowClear
+          style={{
+            width: "200px",
+            fontFamily: "inherit",
+            lineHeight: "normal",
+          }}
+          size="small"
+        />
+      </div>
+    );
+  }, [selectedUserIds.length, userSearchKeyword, handleUserSearchChange]);
+
+  // 缓存rowSelection配置，避免重渲染
+  const userRowSelection = useMemo(() => ({
+    selectedRowKeys: selectedUserIds,
+    onChange: handleUserSelectionChange,
+    preserveSelectedRowKeys: true,
+  }), [selectedUserIds, handleUserSelectionChange]);
+
+  const handleAchievementSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchKeyword(e.target.value);
+  }, []);
 
   // Tab配置
   const tabItems = [
@@ -286,25 +366,26 @@ export default function AchievementGrantModal({
           关闭
         </Button>,
       ]}
-      width={1200}
+      width={1350}
       styles={{
         body: { padding: "24px" },
       }}
     >
-
-
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "1fr 1fr",
+          gridTemplateColumns: "620px 620px",
           gap: "24px",
           height: "600px",
         }}
       >
-        <Card
-          title={`选择用户 (已选择 ${selectedUserIds.length} 人)`}
-          size="small"
-          styles={{ body: { padding: 0, height: "520px", overflow: "hidden" } }}
+        <div>
+          <Card
+            title={userCardTitle}
+            size="small"
+            styles={{
+               body: { padding: 0, height: "536px", overflow: "hidden" },
+             }}
         >
           {loading ? (
             <div
@@ -320,38 +401,45 @@ export default function AchievementGrantModal({
           ) : (
             <Table
               columns={userColumns}
-              dataSource={users}
+              dataSource={filteredUsers}
               rowKey="id"
               pagination={false}
-              scroll={{ y: 480 }}
+              scroll={{ y: 512 }}
               size="small"
-              rowSelection={{
-                selectedRowKeys: selectedUserIds,
-                onChange: (selectedKeys) =>
-                  setSelectedUserIds(selectedKeys as string[]),
-                preserveSelectedRowKeys: true,
-              }}
+              rowSelection={userRowSelection}
             />
           )}
         </Card>
+        </div>
 
         <Card
           title={
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
               <span>选择成就并发放</span>
               <Input
                 placeholder="搜索成就名称或描述"
                 prefix={<SearchOutlined />}
                 value={searchKeyword}
-                onChange={(e) => setSearchKeyword(e.target.value)}
+                onChange={handleAchievementSearchChange}
                 allowClear
-                style={{ width: 240 }}
+                style={{
+                  width: 240,
+                  flexShrink: 0,
+                  fontFamily: "inherit",
+                  lineHeight: "normal",
+                }}
                 size="small"
               />
             </div>
           }
           size="small"
-          styles={{ body: { padding: 0, height: "520px", overflow: "hidden" } }}
+          styles={{ body: { padding: 0, height: "536px", overflow: "hidden" } }}
         >
           {loading ? (
             <div
@@ -479,6 +567,7 @@ export default function AchievementGrantModal({
                                   WebkitLineClamp: 2,
                                   WebkitBoxOrient: "vertical",
                                   overflow: "hidden",
+                                  whiteSpace: "pre-wrap",
                                 }}
                               >
                                 {achievement.description}
@@ -758,20 +847,22 @@ export default function AchievementGrantModal({
                   <p style={{ margin: "8px 0", fontWeight: "bold" }}>
                     发放对象：{selectedUserIds.length} 位用户
                   </p>
-                  <div style={{ 
-                    display: "flex", 
-                    flexWrap: "wrap", 
-                    gap: "8px", 
-                    marginTop: "12px",
-                    maxHeight: "120px",
-                    overflowY: "auto",
-                    padding: "8px",
-                    backgroundColor: "#fafafa",
-                    borderRadius: "6px",
-                    border: "1px solid #f0f0f0"
-                  }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: "8px",
+                      marginTop: "12px",
+                      maxHeight: "120px",
+                      overflowY: "auto",
+                      padding: "8px",
+                      backgroundColor: "#fafafa",
+                      borderRadius: "6px",
+                      border: "1px solid #f0f0f0",
+                    }}
+                  >
                     {selectedUserIds.map((userId) => {
-                      const user = users.find(u => u.id === userId);
+                      const user = users.find((u) => u.id === userId);
                       return (
                         <div
                           key={userId}
@@ -783,12 +874,12 @@ export default function AchievementGrantModal({
                             backgroundColor: "white",
                             borderRadius: "4px",
                             border: "1px solid #e8e8e8",
-                            fontSize: "12px"
+                            fontSize: "12px",
                           }}
                         >
-                          <Avatar 
-                            src={user?.avatar} 
-                            icon={<UserOutlined />} 
+                          <Avatar
+                            src={user?.avatar}
+                            icon={<UserOutlined />}
                             size={20}
                           />
                           <span>{user?.name || userId}</span>

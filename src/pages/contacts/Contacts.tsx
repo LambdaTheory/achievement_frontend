@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { userService } from "@/services/users";
+import { Tooltip } from "antd";
+import { HeartFilled, SketchOutlined } from "@ant-design/icons";
 
 type DirectoryUser = {
   id: string;
@@ -293,14 +295,21 @@ export default function Contacts({ onOpenProfile }: ContactsProps) {
 
                           {/* 点赞统计 */}
                           {user.likeStats && (
-                            <div className="flex items-center justify-center text-xs">
-                              <div className="flex items-center gap-1 text-red-500 bg-red-50 px-3 py-1.5 rounded-full">
-                                <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
-                                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-                                </svg>
-                                <span className="font-medium">{user.likeStats.totalLikes.total}</span>
-                                <span className="text-gray-500">赞</span>
-                              </div>
+                            <div className="flex items-center justify-center gap-2 text-xs">
+                              <Tooltip title="个人获得的点赞数">
+                                <div className="flex items-center gap-1 text-blue-500 bg-blue-50 px-2 py-1 rounded-full">
+                                  <HeartFilled className="text-xs" />
+                                  <span className="font-medium">{user.likeStats.userLikes.total}</span>
+                                  <span className="text-gray-500">个人</span>
+                                </div>
+                              </Tooltip>
+                              <Tooltip title="成就获得的点赞数">
+                                <div className="flex items-center gap-1 text-amber-500 bg-amber-50 px-2 py-1 rounded-full">
+                                  <SketchOutlined className="text-xs" />
+                                  <span className="font-medium">{user.likeStats.achievementLikes.total}</span>
+                                  <span className="text-gray-500">成就</span>
+                                </div>
+                              </Tooltip>
                             </div>
                           )}
 
@@ -367,13 +376,19 @@ export default function Contacts({ onOpenProfile }: ContactsProps) {
                           )}
                           {/* 点赞统计 */}
                           {user.likeStats && (
-                            <div className="flex items-center mt-1 text-xs">
-                              <div className="flex items-center gap-1 text-red-500 bg-red-50 px-2 py-1 rounded-full">
-                                <svg className="w-3 h-3 fill-current" viewBox="0 0 24 24">
-                                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-                                </svg>
-                                <span className="font-medium">{user.likeStats.totalLikes.total}赞</span>
-                              </div>
+                            <div className="flex items-center gap-2 mt-1 text-xs">
+                              <Tooltip title="个人获得的点赞数">
+                                <div className="flex items-center gap-1 text-blue-500 bg-blue-50 px-2 py-1 rounded-full">
+                                  <HeartFilled className="text-xs" />
+                                  <span className="font-medium">{user.likeStats.userLikes.total}个人</span>
+                                </div>
+                              </Tooltip>
+                              <Tooltip title="成就获得的点赞数">
+                                <div className="flex items-center gap-1 text-amber-500 bg-amber-50 px-2 py-1 rounded-full">
+                                  <SketchOutlined className="text-xs" />
+                                  <span className="font-medium">{user.likeStats.achievementLikes.total}成就</span>
+                                </div>
+                              </Tooltip>
                             </div>
                           )}
                         </div>

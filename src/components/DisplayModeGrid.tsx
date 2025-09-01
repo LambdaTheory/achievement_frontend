@@ -97,7 +97,7 @@ export default function DisplayModeGrid({
                 {achievement.description && (
                   <div className="text-xs text-gray-600 leading-snug line-clamp-1 hover:text-gray-800 transition-colors duration-300">
                     <Tooltip
-                      title={`${achievement.description}`}
+                      title={<div style={{ whiteSpace: 'pre-wrap' }}>{achievement.description}</div>}
                       placement="bottom"
                     >
                       <div className="truncate">{achievement.description}</div>

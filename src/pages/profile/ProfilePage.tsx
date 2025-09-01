@@ -7,7 +7,7 @@ import UserAchievementShowcase from "@/components/UserAchievementShowcase";
 import { api } from "@/utils/api";
 import { authService, type UserInfo } from "@/services/auth";
 
-export default function ProfilePage({ userId, onBackToContacts }: { userId: string; onBackToContacts?: () => void }) {
+export default function ProfilePage({ userId, onBackToContacts, onUserClick }: { userId: string; onBackToContacts?: () => void; onUserClick?: (userId: string) => void }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -18,6 +18,16 @@ export default function ProfilePage({ userId, onBackToContacts }: { userId: stri
   const [totalLikesReceived, setTotalLikesReceived] = useState<number | null>(null);
   const [latestSelfDesc, setLatestSelfDesc] = useState<string | null>(null);
   const [me, setMe] = useState<UserInfo | null>(null);
+  const [showLikeDetails, setShowLikeDetails] = useState(false);
+  const [likeDetails, setLikeDetails] = useState<Array<{
+    id: number;
+    likerId: string;
+    likerName: string;
+    likerAvatar?: string | null;
+    likeDate: string;
+    createdAt: string;
+  }> | null>(null);
+  const [likeDetailsLoading, setLikeDetailsLoading] = useState(false);
 
   useEffect(() => {
     const load = async () => {
@@ -97,6 +107,30 @@ export default function ProfilePage({ userId, onBackToContacts }: { userId: stri
     const remaining = Math.max(0, nextMin - totalExp);
     return `距离下一级还差 ${remaining} 经验`;
   }, [totalExp, levelRange]);
+
+  const handleShowLikeDetails = async () => {
+    if (!user) return;
+    
+    if (showLikeDetails) {
+      setShowLikeDetails(false);
+      return;
+    }
+
+    try {
+      setLikeDetailsLoading(true);
+      const response = await userService.getLikesReceivedDetails(user.id, 50);
+      setLikeDetails(response.likes);
+      setShowLikeDetails(true);
+    } catch (e) {
+      const msg =
+        e instanceof ApiError
+          ? errorHandler.getUserFriendlyMessage(e)
+          : (e as Error).message;
+      showError(msg);
+    } finally {
+      setLikeDetailsLoading(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -197,13 +231,103 @@ export default function ProfilePage({ userId, onBackToContacts }: { userId: stri
 
               {/* Likes */}
               {typeof totalLikesReceived === 'number' && (
-                <div className="flex items-center justify-center text-xs">
-                  <div className="flex items-center gap-1 text-red-500 bg-red-50 px-3 py-1.5 rounded-full">
-                    <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
-                      <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-                    </svg>
-                    <span className="font-medium">{totalLikesReceived}</span>
-                    <span className="text-gray-500">赞</span>
+                <div className="bg-gradient-to-r from-pink-50 to-red-50 rounded-lg p-3 border border-pink-100">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 bg-gradient-to-br from-pink-400 to-red-400 rounded-full flex items-center justify-center">
+                        <span className="text-white text-sm">♥</span>
+                      </div>
+                      <div>
+                        <div className="text-sm font-medium text-gray-700">获赞数</div>
+                        <div className="text-xs text-gray-500">累计收到</div>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <button
+                        onClick={handleShowLikeDetails}
+                        disabled={likeDetailsLoading}
+                        className="text-xl font-bold text-pink-600 underline decoration-2 underline-offset-2 hover:text-pink-700 transition-colors cursor-pointer disabled:opacity-50"
+                        title="点击查看点赞详情"
+                      >
+                        {likeDetailsLoading ? '...' : totalLikesReceived}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Like Details Modal */}
+              {showLikeDetails && (
+                <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
+                  <div 
+                    className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-300"
+                    onClick={() => setShowLikeDetails(false)}
+                  />
+                  <div className="relative bg-white rounded-2xl shadow-2xl max-w-sm w-full max-h-[70vh] overflow-hidden z-[10001]">
+                    {/* Header */}
+                    <div className="bg-gradient-to-r from-pink-500 to-rose-500 text-white p-4 flex items-center justify-between">
+                      <h3 className="text-lg font-semibold">点赞用户列表</h3>
+                      <button
+                        onClick={() => setShowLikeDetails(false)}
+                        className="w-8 h-8 bg-white/20 hover:bg-white/30 rounded-full flex items-center justify-center transition-colors duration-200"
+                      >
+                        <span className="text-lg">×</span>
+                      </button>
+                    </div>
+                    
+                    {/* Likers List */}
+                    <div className="p-4 overflow-y-auto max-h-[50vh]">
+                      {likeDetails && likeDetails.length > 0 ? (
+                        <div className="space-y-3 max-h-64 overflow-y-auto">
+                          {likeDetails.map((like) => (
+                            <div key={like.id} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                              <div className="w-10 h-10 rounded-full overflow-hidden bg-gray-200 flex-shrink-0">
+                                {like.likerAvatar ? (
+                                  <img src={like.likerAvatar} alt={like.likerName} className="w-full h-full object-cover" />
+                                ) : (
+                                  <div className="w-full h-full bg-gradient-to-br from-blue-400 to-purple-400 flex items-center justify-center text-white text-sm font-bold">
+                                    {like.likerName.slice(0, 1)}
+                                  </div>
+                                )}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <div className="text-sm leading-relaxed text-left">
+                                  <button
+                                    onClick={() => {
+                                      // 关闭点赞详情弹窗
+                                      setShowLikeDetails(false);
+                                      
+                                      if (onUserClick) {
+                                        onUserClick(like.likerId);
+                                      } else {
+                                        // 默认行为：刷新页面并跳转到用户页面
+                                        const currentUrl = new URL(window.location.href);
+                                        currentUrl.searchParams.set('userId', like.likerId);
+                                        window.location.href = currentUrl.toString();
+                                      }
+                                    }}
+                                    className="font-bold text-blue-600 hover:text-blue-800 hover:underline transition-colors cursor-pointer bg-transparent border-none p-0 m-0"
+                                    title={`查看${like.likerName}的主页`}
+                                  >
+                                    {like.likerName}
+                                  </button>
+                                  <span className="font-semibold text-gray-500 text-xs mx-1">在{like.likeDate}</span>
+                                  <span className="font-semibold text-pink-500 text-xs">给你点赞了一次</span>
+                                  <span className="text-pink-400 font-normal">~</span>
+                                </div>
+                              </div>
+                              <div className="text-pink-500 text-lg">
+                                ♥
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-center py-8 text-gray-500">
+                          暂无点赞记录
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               )}

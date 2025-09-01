@@ -17,8 +17,8 @@ import {
   achievementService,
   type CreateAchievementRequest,
   type RarityOption,
-  type CategoryOption,
 } from "../../../services/achievements";
+import { categoriesService, type Category } from "../../../services/categories";
 import { uploadService } from "../../../services/upload";
 import { ApiError, errorHandler } from "../../../utils/api";
 import { showError, showSuccess } from "../../../utils/notification";
@@ -32,7 +32,6 @@ interface AchievementCreateModalProps {
 const defaultForm: CreateAchievementRequest = {
   name: "",
   grantType: "manual",
-  iconUrl: "",
   description: "",
   rarity: "white",
   validityDays: 0,
@@ -49,7 +48,7 @@ export default function AchievementCreateModal({
 }: AchievementCreateModalProps) {
   const [form] = Form.useForm();
   const [rarities, setRarities] = useState<RarityOption[]>([]);
-  const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [iconFile, setIconFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -77,7 +76,7 @@ export default function AchievementCreateModal({
 
   const loadCategories = async () => {
     try {
-      const data = await achievementService.listCategories();
+      const data = await categoriesService.getActiveCategories();
       setCategories(data);
       if (data.length > 0) {
         form.setFieldValue("category", data[0].code);
@@ -115,8 +114,6 @@ export default function AchievementCreateModal({
         } finally {
           setUploading(false);
         }
-      } else if (values.iconUrl && String(values.iconUrl).trim()) {
-        iconUrlToUse = String(values.iconUrl).trim();
       }
 
       const payload: CreateAchievementRequest = {
@@ -256,7 +253,12 @@ export default function AchievementCreateModal({
                 { max: 200, message: "发放条件长度不能超过个字符" },
               ]}
             >
-              <Input placeholder="例如：连续完成3次挑战" />
+              <Input.TextArea 
+                placeholder="例如：连续完成3次挑战" 
+                rows={3}
+                showCount
+                maxLength={200}
+              />
             </Form.Item>
           </Col>
         </Row>
@@ -271,26 +273,19 @@ export default function AchievementCreateModal({
                 { max: 100, message: "成就描述长度不能超过100个字符" },
               ]}
             >
-              <Input placeholder="请输入成就描述" />
+              <Input.TextArea 
+                placeholder="请输入成就描述" 
+                rows={3}
+                showCount
+                maxLength={100}
+              />
             </Form.Item>
           </Col>
         </Row>
 
         <Row gutter={16}>
           <Col span={24}>
-            <Form.Item
-              label="图标 URL"
-              name="iconUrl"
-              rules={[{ type: "url", message: "请输入有效的URL地址" }]}
-            >
-              <Input placeholder="https://example.com/icon.png" />
-            </Form.Item>
-          </Col>
-        </Row>
-
-        <Row gutter={16}>
-          <Col span={24}>
-            <Form.Item label="图标文件（可选）">
+            <Form.Item label="图标文件">
               <Upload
                 listType="picture-card"
                 beforeUpload={() => false}

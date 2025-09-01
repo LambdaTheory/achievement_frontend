@@ -667,6 +667,7 @@ export default function OperationLogsPage({ onOpenProfile }: OperationLogsPagePr
           setIsDetailModalOpen(false);
           setSelectedAchievement(null);
         }}
+        userId={undefined}
       />
     </div>
   );

@@ -11,7 +11,6 @@ import {
   Space,
   Tooltip,
   Upload,
-  Image,
 } from "antd";
 import { QuestionCircleOutlined, UploadOutlined } from "@ant-design/icons";
 import {
@@ -19,8 +18,8 @@ import {
   type Achievement,
   type RarityOption,
   type UpdateAchievementRequest,
-  type CategoryOption,
 } from "../../../services/achievements";
+import { categoriesService, type Category } from "../../../services/categories";
 import { uploadService } from "../../../services/upload";
 import { ApiError, errorHandler } from "../../../utils/api";
 import { showError, showSuccess } from "../../../utils/notification";
@@ -42,7 +41,7 @@ export default function AchievementEditModal({
 }: AchievementEditModalProps) {
   const [form] = Form.useForm();
   const [rarities, setRarities] = useState<RarityOption[]>([]);
-  const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [iconFile, setIconFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -60,7 +59,6 @@ export default function AchievementEditModal({
       // 初始化表单为当前成就值
       form.setFieldsValue({
         name: achievement.name,
-        iconUrl: achievement.iconUrl ?? "",
         description: achievement.description ?? "",
         rarity: achievement.rarity ?? "",
         validityDays: achievement.validityDays ?? 0,
@@ -82,7 +80,7 @@ export default function AchievementEditModal({
 
   const loadCategories = async () => {
     try {
-      const data = await achievementService.listCategories();
+      const data = await categoriesService.getActiveCategories();
       setCategories(data);
     } catch (err) {
       console.error("Failed to load categories:", err);
@@ -115,8 +113,6 @@ export default function AchievementEditModal({
         } finally {
           setUploading(false);
         }
-      } else if (values.iconUrl && String(values.iconUrl).trim()) {
-        iconUrlToUse = String(values.iconUrl).trim();
       }
 
       const payload: UpdateAchievementRequest = {
@@ -242,7 +238,12 @@ export default function AchievementEditModal({
               name="condition"
               rules={[{ max: 200, message: "发放条件长度不能超过个字符" }]}
             >
-              <Input placeholder="例如：连续完成3次挑战" />
+              <Input.TextArea 
+                placeholder="例如：连续完成3次挑战" 
+                rows={3}
+                showCount
+                maxLength={200}
+              />
             </Form.Item>
           </Col>
         </Row>
@@ -257,40 +258,19 @@ export default function AchievementEditModal({
                 { max: 100, message: "成就描述长度不能超过100个字符" },
               ]}
             >
-              <Input placeholder="请输入成就描述" />
+              <Input.TextArea 
+                placeholder="请输入成就描述" 
+                rows={3}
+                showCount
+                maxLength={100}
+              />
             </Form.Item>
           </Col>
         </Row>
 
         <Row gutter={16}>
           <Col span={24}>
-            <Form.Item
-              label="图标 URL"
-              name="iconUrl"
-              rules={[{ type: "url", message: "请输入有效的URL地址" }]}
-            >
-              <Input placeholder="https://example.com/icon.png" />
-            </Form.Item>
-          </Col>
-        </Row>
-
-        <Row gutter={16}>
-          <Col span={24}>
-            <Form.Item label="图标文件（可选）">
-              {achievement.iconUrl && (
-                <div style={{ marginBottom: 16 }}>
-                  <div style={{ marginBottom: 8, fontSize: 14, fontWeight: 500 }}>
-                    当前图标:
-                  </div>
-                  <Image
-                    src={achievement.iconUrl}
-                    alt="当前图标"
-                    width={64}
-                    height={64}
-                    style={{ objectFit: 'cover', borderRadius: 4 }}
-                  />
-                </div>
-              )}
+            <Form.Item label="图标文件">
               <Upload
                 listType="picture-card"
                 beforeUpload={() => false}
@@ -309,12 +289,18 @@ export default function AchievementEditModal({
                 maxCount={1}
                 accept="image/*"
                 disabled={uploading || submitting}
+                defaultFileList={achievement.iconUrl ? [{
+                  uid: '-1',
+                  name: 'current-icon',
+                  status: 'done',
+                  url: achievement.iconUrl,
+                }] : []}
               >
                 {iconFile ? null : (
                   <div>
                     <UploadOutlined />
                     <div style={{ marginTop: 8 }}>
-                      {uploading ? "上传中..." : "选择新图片"}
+                      {uploading ? "上传中..." : (achievement.iconUrl ? "更换图片" : "选择图片")}
                     </div>
                   </div>
                 )}

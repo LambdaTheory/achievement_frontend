@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import type { Achievement } from '../services/achievements';
+import { achievementService } from '../services/achievements';
 
 interface AchievementDetailModalProps {
   achievement: Achievement | null;
@@ -6,6 +8,14 @@ interface AchievementDetailModalProps {
   onClose: () => void;
   owned?: boolean;
   likeCount?: number;
+  userId?: string;
+}
+
+interface LikerInfo {
+  userId: string;
+  name: string;
+  avatarUrl?: string | null;
+  likeDate: string;
 }
 
 const getRarityColor = (rarity: string) => {
@@ -64,9 +74,30 @@ export default function AchievementDetailModal({
   isOpen, 
   onClose, 
   owned = false,
-  likeCount = 0 
+  likeCount = 0,
+  userId
 }: AchievementDetailModalProps) {
+  const [showLikers, setShowLikers] = useState(false);
+  const [likers, setLikers] = useState<LikerInfo[]>([]);
+  const [loadingLikers, setLoadingLikers] = useState(false);
+
   if (!isOpen || !achievement) return null;
+
+  const handleLikeCountClick = async () => {
+    if (!owned || !userId || likeCount === 0) return;
+    
+    setLoadingLikers(true);
+    try {
+      const likersData = await achievementService.getAchievementLikers(userId, achievement.id);
+      setLikers(Array.isArray(likersData) ? likersData : []);
+      setShowLikers(true);
+    } catch (error) {
+      console.error('获取点赞用户列表失败:', error);
+      setLikers([]);
+    } finally {
+      setLoadingLikers(false);
+    }
+  };
 
   const rarityColors = getRarityColor(achievement.rarity || '');
   const rarityLabel = getRarityLabel(achievement.rarity || '');
@@ -152,11 +183,19 @@ export default function AchievementDetailModal({
             
             {/* Like Count (if owned) */}
             {owned && (
-              <div className="bg-pink-50 rounded-xl p-4 text-center border border-pink-100">
+              <div 
+                className={`bg-pink-50 rounded-xl p-4 text-center border border-pink-100 transition-all duration-200 ${
+                  likeCount > 0 && userId ? 'cursor-pointer hover:bg-pink-100 hover:border-pink-200 hover:shadow-md transform hover:scale-105' : ''
+                }`}
+                onClick={handleLikeCountClick}
+                title={likeCount > 0 && userId ? '点击查看点赞用户' : ''}
+              >
                 <div className="text-2xl font-bold text-pink-600 mb-1">
-                  {likeCount}
+                  {loadingLikers ? '...' : likeCount}
                 </div>
-                <div className="text-sm text-pink-700 font-medium">获赞数</div>
+                <div className="text-sm text-pink-700 font-medium">
+                  获赞数 {likeCount > 0 && userId && <span className="text-xs">(点击查看)</span>}
+                </div>
               </div>
             )}
             
@@ -184,9 +223,68 @@ export default function AchievementDetailModal({
             </div>
           )}
         </div>
-        
-
       </div>
+
+      {/* Likers Modal */}
+      {showLikers && (
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
+          <div 
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-300"
+            onClick={() => setShowLikers(false)}
+          />
+          <div className="relative bg-white rounded-2xl shadow-2xl max-w-sm w-full max-h-[70vh] overflow-hidden z-[10001]">
+            {/* Header */}
+            <div className="bg-gradient-to-r from-pink-500 to-rose-500 text-white p-4 flex items-center justify-between">
+              <h3 className="text-lg font-semibold">点赞用户列表</h3>
+              <button
+                onClick={() => setShowLikers(false)}
+                className="w-8 h-8 bg-white/20 hover:bg-white/30 rounded-full flex items-center justify-center transition-colors duration-200"
+              >
+                <span className="text-lg">×</span>
+              </button>
+            </div>
+            
+            {/* Likers List */}
+            <div className="p-4 overflow-y-auto max-h-[50vh]">
+              {likers.length === 0 ? (
+                <div className="text-center py-8 text-gray-500">
+                  暂无点赞记录
+                </div>
+              ) : (
+                <div className="space-y-3 max-h-64 overflow-y-auto">
+                  {Array.isArray(likers) && likers.map((liker, index) => (
+                    <div key={`${liker.userId}-${index}`} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                      <div className="w-10 h-10 rounded-full overflow-hidden bg-gray-200 flex-shrink-0">
+                        {liker.avatarUrl ? (
+                          <img src={liker.avatarUrl} alt={liker.name} className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full bg-gradient-to-br from-blue-400 to-purple-400 flex items-center justify-center text-white text-sm font-bold">
+                            {liker.name.slice(0, 1)}
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm leading-relaxed text-left">
+                          <span className="font-bold text-blue-600">{liker.name}</span>
+                          <span className="font-semibold text-gray-500 text-xs mx-1">在{new Date(liker.likeDate).toLocaleDateString('zh-CN', {
+                            month: 'numeric',
+                            day: 'numeric'
+                          })}</span>
+                          <span className="font-semibold text-pink-500 text-xs">给你点赞了一次</span>
+                          <span className="text-pink-400 font-normal">~</span>
+                        </div>
+                      </div>
+                      <div className="text-pink-500 text-lg">
+                        ♥
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

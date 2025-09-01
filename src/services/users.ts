@@ -183,4 +183,25 @@ export const userService = {
   async getTotalLikesReceived(userId: string): Promise<{ totalLikesReceived: number }> {
     return api.get<{ totalLikesReceived: number }>(`/users/${encodeURIComponent(userId)}/likes/total`);
   },
+
+  /**
+   * 获取用户收到的点赞详情列表
+   */
+  async getLikesReceivedDetails(userId: string, limit = 50): Promise<{ likes: Array<{
+    id: number;
+    likerId: string;
+    likerName: string;
+    likerAvatar?: string | null;
+    likeDate: string;
+    createdAt: string;
+  }> }> {
+    return api.get<{ likes: Array<{
+      id: number;
+      likerId: string;
+      likerName: string;
+      likerAvatar?: string | null;
+      likeDate: string;
+      createdAt: string;
+    }> }>(`/users/${encodeURIComponent(userId)}/likes/details?limit=${limit}`);
+  },
 };

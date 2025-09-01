@@ -624,6 +624,7 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
                 isOpen={isDetailModalOpen}
                 onClose={closeDetailModal}
                 owned={false}
+                userId={currentUser?.userId}
               />
             </div>
           </div>

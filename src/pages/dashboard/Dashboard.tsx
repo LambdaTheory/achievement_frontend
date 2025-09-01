@@ -4,6 +4,7 @@ import { userService } from '@/services/users';
 import { ApiError, errorHandler, api } from '@/utils/api';
 import UserAchievementShowcase from '@/components/UserAchievementShowcase';
 import { Link } from 'react-router-dom';
+import { showError } from '@/utils/notification';
 
 
 export default function Dashboard() {
@@ -14,6 +15,16 @@ export default function Dashboard() {
   const [totalExp, setTotalExp] = useState<number | undefined>(undefined);
   const [totalLikesReceived, setTotalLikesReceived] = useState<number | null>(null);
   const [latestSelfDesc, setLatestSelfDesc] = useState<string | null>(null);
+  const [showLikeDetails, setShowLikeDetails] = useState(false);
+  const [likeDetails, setLikeDetails] = useState<Array<{
+    id: number;
+    likerId: string;
+    likerName: string;
+    likerAvatar?: string | null;
+    likeDate: string;
+    createdAt: string;
+  }> | null>(null);
+  const [likeDetailsLoading, setLikeDetailsLoading] = useState(false);
 
   useEffect(() => {
     const bootstrap = async () => {
@@ -105,6 +116,30 @@ export default function Dashboard() {
     const remaining = Math.max(0, nextMin - totalExp);
     return `距离下一级还差 ${remaining} 经验`;
   }, [totalExp, levelRange]);
+
+  const handleShowLikeDetails = async () => {
+    if (!me?.userId) return;
+    
+    if (showLikeDetails) {
+      setShowLikeDetails(false);
+      return;
+    }
+
+    try {
+      setLikeDetailsLoading(true);
+      const response = await userService.getLikesReceivedDetails(me.userId, 50);
+      setLikeDetails(response.likes);
+      setShowLikeDetails(true);
+    } catch (e) {
+      const msg =
+        e instanceof ApiError
+          ? errorHandler.getUserFriendlyMessage(e)
+          : (e as Error).message;
+      showError(msg);
+    } finally {
+      setLikeDetailsLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gray-50 py-8">
@@ -211,7 +246,13 @@ export default function Dashboard() {
                             </div>
                           </div>
                           <div className="text-right">
-                            <div className="text-xl font-bold text-pink-600">{totalLikesReceived}</div>
+                            <button
+                              onClick={handleShowLikeDetails}
+                              className="text-xl font-bold text-pink-600 hover:text-pink-700 underline transition-colors cursor-pointer disabled:opacity-50"
+                              title="点击查看点赞详情"
+                            >
+                              {likeDetailsLoading ? '...' : totalLikesReceived}
+                            </button>
                           </div>
                         </div>
                       </div>
@@ -250,6 +291,71 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
+
+        {/* Like Details Modal */}
+        {showLikeDetails && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" onClick={() => setShowLikeDetails(false)}>
+            <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4 max-h-96" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center justify-between mb-4">
+                <h4 className="text-lg font-semibold text-gray-800">点赞详情</h4>
+                <button
+                  onClick={() => setShowLikeDetails(false)}
+                  className="text-gray-400 hover:text-gray-600 transition-colors text-xl"
+                >
+                  ✕
+                </button>
+              </div>
+              
+              {likeDetails && likeDetails.length > 0 ? (
+                <div className="space-y-3 max-h-64 overflow-y-auto">
+                  {likeDetails.map((like) => (
+                    <div key={like.id} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                      <div className="w-10 h-10 rounded-full overflow-hidden bg-gray-200 flex-shrink-0">
+                        {like.likerAvatar ? (
+                          <img src={like.likerAvatar} alt={like.likerName} className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full bg-gradient-to-br from-blue-400 to-purple-400 flex items-center justify-center text-white text-sm font-bold">
+                            {like.likerName.slice(0, 1)}
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm leading-relaxed text-left">
+                          <button
+                            onClick={() => {
+                              // 关闭点赞详情弹窗
+                              setShowLikeDetails(false);
+                              
+                              // 跳转到用户页面
+                              const currentUrl = new URL(window.location.href);
+                              currentUrl.searchParams.set('userId', like.likerId);
+                              window.location.href = currentUrl.toString();
+                            }}
+                            className="font-bold text-blue-600 hover:text-blue-800 hover:underline transition-colors cursor-pointer bg-transparent border-none p-0 m-0"
+                            title={`查看${like.likerName}的主页`}
+                          >
+                            {like.likerName}
+                          </button>
+                          <span className="font-semibold text-gray-500 text-xs mx-1">在{like.likeDate}</span>
+                          <span className="text-gray-600 font-normal"></span>
+                          <span className="font-semibold text-pink-500 text-xs">给你点赞了一次</span>
+                          <span className="text-pink-400 font-normal">~</span>
+                        </div>
+                      </div>
+                      <div className="text-pink-500 text-lg">
+                        ♥
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8 text-gray-500">
+                  暂无点赞记录
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

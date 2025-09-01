@@ -146,6 +146,7 @@ export default function UserAchievementShowcase({
 
   const showcaseOwnedOnly: ShowcaseItem[] = useMemo(() => {
     // 仅已获得的成就（不包含未获得）
+    // "全部成就"tab应该显示所有已获得的成就，不受用户展示排序影响
     return showcaseAll.filter((i) => i.owned);
   }, [showcaseAll]);
 
@@ -164,9 +165,16 @@ export default function UserAchievementShowcase({
   }, [userDisplayed, allAchievements]);
 
   const showcase: ShowcaseItem[] = useMemo(() => {
-    // 如果设置了onlyShowOwned，无论什么模式都只显示已获得的成就
+    // 如果设置了onlyShowOwned（个人页面模式）
     if (onlyShowOwned) {
-      return showcaseOwnedOnly;
+      if (showDisplayedOnly) {
+        // "精选展示"tab：显示用户设置的展示排序
+        if (showcaseDisplayed.length === 0) return showcaseOwnedOnly;
+        return showcaseDisplayed;
+      } else {
+        // "全部成就"tab：显示所有已获得的成就
+        return showcaseOwnedOnly;
+      }
     }
     
     if (!showDisplayedOnly) {
@@ -316,6 +324,7 @@ export default function UserAchievementShowcase({
         likeCount={
           selectedAchievement ? likeCountMap[selectedAchievement.id] || 0 : 0
         }
+        userId={propUserId || currentUser?.userId}
       />
     </div>
   );
