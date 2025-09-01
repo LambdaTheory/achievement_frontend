@@ -50,24 +50,25 @@ export default function AchievementEditModal({
     if (isOpen) {
       loadRarities();
       loadCategories();
-    }
-  }, [isOpen, achievement, form]);
-
-  // 当分类列表加载完成后，初始化表单值
-  useEffect(() => {
-    if (isOpen && categories.length > 0) {
-      // 初始化表单为当前成就值
+      // 立即初始化表单值，不等待分类加载
       form.setFieldsValue({
         name: achievement.name,
         description: achievement.description ?? "",
         rarity: achievement.rarity ?? "",
         validityDays: achievement.validityDays ?? 0,
-        category: achievement.category ?? categories[0]?.code ?? "",
+        category: achievement.category ?? "",
         condition: achievement.condition ?? "",
         grantType: achievement.grantType,
       });
     }
-  }, [isOpen, achievement, form, categories]);
+  }, [isOpen, achievement, form]);
+
+  // 当分类列表加载完成后，更新分类字段（如果当前值为空）
+  useEffect(() => {
+    if (isOpen && categories.length > 0 && !achievement.category) {
+      form.setFieldValue('category', categories[0]?.code ?? "");
+    }
+  }, [isOpen, achievement.category, form, categories]);
 
   const loadRarities = async () => {
     try {
