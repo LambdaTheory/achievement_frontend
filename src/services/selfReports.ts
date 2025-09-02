@@ -21,6 +21,13 @@ export const selfReportService = {
 
   async sendRejectNotification(id: number, rejectReason: string): Promise<any> {
     return api.post(`/self-reports/descriptions/${id}/send-reject-notification`, { rejectReason });
+  },
+
+  async listAll(params: { limit?: number; offset?: number; status?: string } = {}): Promise<{ items: any[]; pagination: { total: number; limit: number; offset: number } }> {
+    const limit = Math.min(Math.max(params.limit ?? 20, 1), 100);
+    const offset = Math.max(params.offset ?? 0, 0);
+    const statusParam = params.status ? `&status=${encodeURIComponent(params.status)}` : '';
+    return api.get(`/self-reports?limit=${limit}&offset=${offset}${statusParam}`);
   }
 };
 

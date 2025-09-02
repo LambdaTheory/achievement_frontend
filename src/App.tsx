@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useOutlet } from 'react-router-dom'
+import { useNavigate, useOutlet, useSearchParams } from 'react-router-dom'
 import { Typography, notification } from 'antd'
 import { setGlobalNotificationApi } from '@/utils/notification'
 import AchievementsList from './pages/achievements/AchievementsList'
@@ -26,6 +26,7 @@ function App() {
   const [refreshPendingCount, setRefreshPendingCount] = useState<(() => void) | null>(null)
   const outlet = useOutlet()
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
 
   // 设置全局通知 API
   useEffect(() => {
@@ -46,34 +47,61 @@ function App() {
     load()
   }, [])
 
+  // 处理URL参数初始化
+  useEffect(() => {
+    if (!me) return // 等待用户信息加载完成
+    
+    const userId = searchParams.get('userId')
+    const page = searchParams.get('page')
+    
+    if (userId) {
+      if (userId === me.userId) {
+        setSelected('my')
+      } else {
+        setProfileUserId(userId)
+        setSelected('profile')
+      }
+    } else if (page) {
+      setSelected(page as NavKey)
+    }
+  }, [me, searchParams])
+
   // 无
 
   const content = useMemo(() => {
     if (selected === 'home') return <HomePage onOpenProfile={(uid) => {
       if (me?.userId === uid) {
         setSelected('my')
+        setSearchParams({})
       } else {
         setProfileUserId(uid)
         setSelected('profile')
+        setSearchParams({ userId: uid })
       }
     }} />
     if (selected === 'my') return <Dashboard />
     if (selected === 'achievements') return <AchievementsList />
     if (selected === 'users') return (
-      <Contacts onOpenProfile={(uid) => {
-        if (me?.userId === uid) {
-          setSelected('my')
-        } else {
-          setProfileUserId(uid)
-          setSelected('profile')
-        }
-      }} />
+      <Contacts 
+        onOpenProfile={(uid) => {
+          if (me?.userId === uid) {
+            setSelected('my')
+            setSearchParams({})
+          } else {
+            setProfileUserId(uid)
+            setSelected('profile')
+            setSearchParams({ userId: uid })
+          }
+        }}
+        currentUserRoles={me?.roles || []}
+      />
     )
     if (selected === 'profile' && profileUserId) return (
       <ProfilePage
         userId={profileUserId}
         onBackToContacts={() => {
           setSelected('users')
+          setSearchParams({ page: 'users' })
         }}
       />
     )
@@ -83,9 +111,11 @@ function App() {
     if (selected === 'auditLogs') return <OperationLogsPage onOpenProfile={(uid) => {
       if (me?.userId === uid) {
         setSelected('my')
+        setSearchParams({})
       } else {
         setProfileUserId(uid)
         setSelected('profile')
+        setSearchParams({ userId: uid })
       }
     }} />
     return null
@@ -124,6 +154,12 @@ function App() {
     // 切换主模块时清除子路由（如 /self-report/edit），确保侧边栏点击生效
     navigate('/')
     setSelected(key)
+    
+    // 更新URL参数
+    if (key !== 'profile') {
+      setProfileUserId(null)
+      setSearchParams({ page: key })
+    }
     
     // 进入员工自述审核页面时刷新待审核数字
     if (key === 'selfReviews' && refreshPendingCount) {

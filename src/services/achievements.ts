@@ -1,5 +1,12 @@
 import { api } from '../utils/api';
 
+export interface RecentUser {
+  userId: string;
+  name: string;
+  avatarUrl?: string | null;
+  grantTime: string;
+}
+
 export interface Achievement {
   id: number;
   name: string;
@@ -10,6 +17,7 @@ export interface Achievement {
   category?: string | null;
   condition?: string | null;
   grantType: string;
+  recentUsers?: RecentUser[];
 }
 
 export type CreateAchievementRequest = {

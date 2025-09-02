@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { userService } from "@/services/users";
-import { Tooltip } from "antd";
-import { HeartFilled, SketchOutlined } from "@ant-design/icons";
+import { Tooltip, Button, message } from "antd";
+import { HeartFilled, SketchOutlined, SyncOutlined } from "@ant-design/icons";
 
 type DirectoryUser = {
   id: string;
@@ -29,14 +29,19 @@ type DirectoryUser = {
 
 export interface ContactsProps {
   onOpenProfile?: (userId: string) => void;
+  currentUserRoles?: string[];
 }
 
-export default function Contacts({ onOpenProfile }: ContactsProps) {
+export default function Contacts({ onOpenProfile, currentUserRoles }: ContactsProps) {
   const [users, setUsers] = useState<DirectoryUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [syncing, setSyncing] = useState(false);
+
+  // 检查是否为管理员或超级管理员
+  const isAdmin = (currentUserRoles || []).some(r => r === 'admin' || r === 'super_admin');
 
   useEffect(() => {
     const load = async () => {
@@ -51,6 +56,29 @@ export default function Contacts({ onOpenProfile }: ContactsProps) {
     };
     load();
   }, []);
+
+  // 同步员工信息
+  const handleSyncEmployees = async () => {
+    if (!isAdmin) {
+      message.error('权限不足，只有管理员可以执行此操作');
+      return;
+    }
+
+    setSyncing(true);
+    try {
+      const result = await userService.syncEmployees();
+      message.success(`同步成功！共处理 ${result.details.total} 个员工，新增 ${result.details.created} 个，更新 ${result.details.updated} 个，停用 ${result.details.deactivated} 个`);
+      
+      // 重新加载用户列表
+      const list = await userService.getDirectory();
+      setUsers(list);
+    } catch (error: any) {
+      console.error('同步员工信息失败:', error);
+      message.error(error?.message || '同步员工信息失败，请稍后重试');
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   const filteredUsers = users.filter(
     (user) =>
@@ -95,7 +123,23 @@ export default function Contacts({ onOpenProfile }: ContactsProps) {
         <div className="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
           {/* 搜索区域 */}
           <div className="p-6 border-b border-gray-200 bg-gray-50">
-            <div className="flex flex-col sm:flex-row gap-4 w-full justify-end">
+            <div className="flex flex-col sm:flex-row gap-4 w-full justify-between">
+              {/* 同步按钮 - 只有管理员可见 */}
+              {isAdmin && (
+                <div className="flex items-center">
+                  <Button
+                    type="primary"
+                    icon={<SyncOutlined spin={syncing} />}
+                    onClick={handleSyncEmployees}
+                    loading={syncing}
+                    className="bg-blue-500 hover:bg-blue-600 border-blue-500 hover:border-blue-600"
+                  >
+                    {syncing ? '同步中...' : '同步员工信息'}
+                  </Button>
+                </div>
+              )}
+
+              <div className="flex flex-col sm:flex-row gap-4">
                 <div className="relative ">
                   <div className="absolute left-4 top-1/2 transform -translate-y-1/2 text-text-muted">
                     <svg
@@ -189,6 +233,7 @@ export default function Contacts({ onOpenProfile }: ContactsProps) {
                   </button>
                 </div>
               </div>
+            </div>
           </div>
 
           {/* 用户列表区域 */}

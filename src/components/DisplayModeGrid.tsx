@@ -55,8 +55,6 @@ export default function DisplayModeGrid({
                 achievement={achievement}
                 owned={owned}
                 rarityBorder={rarityBorder}
-                showLikeCount={owned && (likeCountMap[achievement.id] ?? 0) > 0}
-                likeCount={likeCountMap[achievement.id] ?? 0}
               />
             </div>
 

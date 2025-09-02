@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Card,
   Badge,
-  Tooltip,
   Empty,
   Spin,
   Button,
@@ -14,7 +13,6 @@ import {
 } from "antd";
 import {
   TrophyOutlined,
-  StarOutlined,
   CalendarOutlined,
   LikeOutlined,
 } from "@ant-design/icons";
@@ -23,17 +21,15 @@ import { authService, type UserInfo } from "@/services/auth";
 import { ApiError, errorHandler } from "@/utils/api";
 import { showError } from "@/utils/notification";
 import AchievementDetailModal from "@/components/AchievementDetailModal";
+import AchievementGrid from "@/components/AchievementGrid";
 
 const { Title, Text } = Typography;
-
-type Group = { code: string; name: string; achievements: Achievement[] };
 
 interface HomePageProps {
   onOpenProfile?: (userId: string) => void;
 }
 
 export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
-  const [groups, setGroups] = useState<Group[]>([]);
   const [recent, setRecent] = useState<
     Array<{
       id: number;
@@ -68,10 +64,7 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
         const user = await authService.getCurrentUser().catch(() => null);
         setCurrentUser(user);
 
-        if (!showRecent) {
-          const data = await achievementService.listGroupedByRarity();
-          setGroups(data);
-        } else {
+        if (showRecent) {
           const data = await achievementService.listRecentGrants(10);
           setRecent(data);
 
@@ -135,11 +128,6 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
     setSelectedAchievement(null);
   };
 
-  const hasData = useMemo(
-    () => groups.some((g) => (g.achievements?.length || 0) > 0),
-    [groups]
-  );
-
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -163,22 +151,6 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
             <Text type="secondary">{error}</Text>
           </div>
         </div>
-      </Card>
-    );
-  }
-
-  if (!showRecent && !hasData) {
-    return (
-      <Card>
-        <Empty
-          image={<TrophyOutlined style={{ fontSize: 64, color: "#d9d9d9" }} />}
-          description={
-            <div>
-              <Title level={4}>暂未配置任何成就</Title>
-              <Text type="secondary">稍后再来看看吧～</Text>
-            </div>
-          }
-        />
       </Card>
     );
   }
@@ -220,12 +192,6 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
           borderColor: "#b7eb8f",
         };
     }
-  };
-
-  const CATEGORY_LABELS: Record<string, string> = {
-    general: "通用",
-    culture: "文化",
-    contribution: "贡献",
   };
 
   return (
@@ -423,200 +389,7 @@ export default function HomePage({ onOpenProfile }: HomePageProps = {}) {
               ) : null}
 
               {/* Achievement Groups */}
-              {!showRecent &&
-                groups.map((group, index) => (
-                  <section key={group.code} className="fade-in mb-8">
-                    {index > 0 && (
-                      <div className="relative mb-8">
-                        <div className="absolute inset-0 flex items-center">
-                          <div className="w-full border-t border-gradient-to-r from-transparent via-gray-300 to-transparent"></div>
-                        </div>
-                        <div className="relative flex justify-center text-sm">
-                          <span className="bg-white px-6 text-gray-500">
-                            <StarOutlined className="mx-2" />
-                          </span>
-                        </div>
-                      </div>
-                    )}
-                    <div className="flex items-center justify-between mb-6">
-                      <div className="flex items-center gap-3">
-                        <Badge
-                          count={group.achievements.length}
-                          style={{
-                            backgroundColor:
-                              group.name === "普通"
-                                ? "#52c41a"
-                                : group.name === "稀有"
-                                ? "#1890ff"
-                                : group.name === "史诗"
-                                ? "#722ed1"
-                                : group.name === "传说"
-                                ? "#fa8c16"
-                                : "#999",
-                            color: "white",
-                            fontWeight: "bold",
-                            fontSize: "12px",
-                          }}
-                        >
-                          <Title
-                            level={2}
-                            className="mb-0"
-                            style={{
-                              background:
-                                group.name === "普通"
-                                  ? "linear-gradient(135deg, #52c41a 0%, #73d13d 100%)"
-                                  : group.name === "稀有"
-                                  ? "linear-gradient(135deg, #1890ff 0%, #40a9ff 100%)"
-                                  : group.name === "史诗"
-                                  ? "linear-gradient(135deg, #722ed1 0%, #9254de 100%)"
-                                  : group.name === "传说"
-                                  ? "linear-gradient(135deg, #fa8c16 0%, #ffa940 100%)"
-                                  : "linear-gradient(135deg, #666 0%, #999 100%)",
-                              WebkitBackgroundClip: "text",
-                              WebkitTextFillColor: "transparent",
-                              backgroundClip: "text",
-                              fontWeight: "bold",
-                              textShadow: "0 2px 4px rgba(0,0,0,0.1)",
-                            }}
-                          >
-                            {group.name}&nbsp;&nbsp;
-                          </Title>
-                        </Badge>
-                      </div>
-                    </div>
-
-                    {group.achievements.length === 0 ? (
-                      <Card>
-                        <Empty
-                          image={
-                            <StarOutlined
-                              style={{ fontSize: 64, color: "#d9d9d9" }}
-                            />
-                          }
-                          description={
-                            <div>
-                              <Title level={4}>该稀有度下暂无成就</Title>
-                              <Text type="secondary">
-                                管理员还没有配置此稀有度的成就
-                              </Text>
-                            </div>
-                          }
-                        />
-                      </Card>
-                    ) : (
-                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
-                        {group.achievements.map((a) => (
-                          <Card
-                            key={a.id}
-                            hoverable
-                            size="small"
-                            className={`transition-all duration-300 hover:shadow-lg hover:-translate-y-1 bg-white border-0 cursor-pointer ${
-                              group.code === "legendary"
-                                ? "border-l-4 border-l-orange-400 shadow-orange-100/50 hover:shadow-orange-200"
-                                : group.code === "epic"
-                                ? "border-l-4 border-l-purple-400 shadow-purple-100/50 hover:shadow-purple-200"
-                                : group.code === "rare"
-                                ? "border-l-4 border-l-blue-400 shadow-blue-100/50 hover:shadow-blue-200"
-                                : "border-l-4 border-l-green-400 shadow-green-100/50 hover:shadow-green-200"
-                            }`}
-                            bodyStyle={{ padding: "16px", minHeight: "100px" }}
-                            onClick={() => handleAchievementClick(a)}
-                            cover={
-                              <div
-                                className="aspect-square overflow-hidden bg-gradient-to-br from-blue-50 to-purple-50 rounded-lg shadow-inner relative"
-                                style={{ height: "160px" }}
-                              >
-                                {a.category && (
-                                  <div className="absolute top-2 right-2 z-10">
-                                    <Tooltip
-                                      title={`分类: ${
-                                        CATEGORY_LABELS[a.category] ||
-                                        a.category
-                                      }`}
-                                    >
-                                      <Badge
-                                        count={
-                                          CATEGORY_LABELS[a.category] ||
-                                          a.category
-                                        }
-                                        color="#108ee9"
-                                        size="default"
-                                        style={{ fontSize: "12px" }}
-                                      />
-                                    </Tooltip>
-                                  </div>
-                                )}
-                                {a.iconUrl ? (
-                                  <img
-                                    src={a.iconUrl}
-                                    alt={a.name}
-                                    className="w-full h-full object-contain hover:scale-110 transition-transform duration-300 rounded-lg"
-                                  />
-                                ) : (
-                                  <div className="w-full h-full bg-gradient-to-br from-blue-100 to-purple-100 flex items-center justify-center rounded-lg relative">
-                                    <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent rounded-lg"></div>
-                                    <TrophyOutlined
-                                      style={{
-                                        fontSize: 40,
-                                        color: "#faad14",
-                                        filter:
-                                          "drop-shadow(0 2px 4px rgba(0,0,0,0.1))",
-                                      }}
-                                    />
-                                  </div>
-                                )}
-                              </div>
-                            }
-                            actions={
-                              typeof a.validityDays === "number"
-                                ? [
-                                    <Tooltip title="有效期" key="validity">
-                                      <Text
-                                        type="secondary"
-                                        className="text-xs flex items-center gap-1 px-2 py-1"
-                                      >
-                                        <CalendarOutlined
-                                          style={{ fontSize: "10px" }}
-                                        />
-                                        {a.validityDays === 0
-                                          ? "永久"
-                                          : `${a.validityDays}天`}
-                                      </Text>
-                                    </Tooltip>,
-                                  ]
-                                : []
-                            }
-                          >
-                            <Card.Meta
-                              title={
-                                <Tooltip title={a.name}>
-                                  <div className="text-xs font-medium truncate">
-                                    {a.name}
-                                  </div>
-                                </Tooltip>
-                              }
-                              description={
-                                <Tooltip title={a.description || "暂无描述"}>
-                                  <div
-                                    className="text-gray-600 text-xs line-clamp-2 min-h-[2.5rem]"
-                                    style={{
-                                      display: "-webkit-box",
-                                      WebkitLineClamp: 2,
-                                      WebkitBoxOrient: "vertical",
-                                      overflow: "hidden",
-                                    }}
-                                  >
-                                    {a.description || "暂无描述"}
-                                  </div>
-                                </Tooltip>
-                              }
-                            />
-                          </Card>
-                        ))}
-                      </div>
-                    )}
-                  </section>
-                ))}
+              {!showRecent && <AchievementGrid />}
 
               {/* 成就详情弹窗 */}
               <AchievementDetailModal
@@ -690,7 +463,7 @@ function LikeButton({
     >
       <span className="flex items-center gap-1">
         <svg className="w-3 h-3 fill-current" viewBox="0 0 24 24">
-          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
         </svg>
         <span>
           {liked ? `已赞${likeCount != null ? `(${likeCount})` : ""}` : "点赞"}

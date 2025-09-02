@@ -3,9 +3,11 @@ import { authService, type UserInfo } from '@/services/auth';
 import { userService } from '@/services/users';
 import { ApiError, errorHandler, api } from '@/utils/api';
 import UserAchievementShowcase from '@/components/UserAchievementShowcase';
+import AchievementGrid from '@/components/AchievementGrid';
 import { Link } from 'react-router-dom';
 import { showError } from '@/utils/notification';
-import { Tooltip } from 'antd';
+import { Tooltip, Modal, Button } from 'antd';
+import { TrophyOutlined } from '@ant-design/icons';
 
 
 export default function Dashboard() {
@@ -26,6 +28,7 @@ export default function Dashboard() {
     createdAt: string;
   }> | null>(null);
   const [likeDetailsLoading, setLikeDetailsLoading] = useState(false);
+  const [showAchievementModal, setShowAchievementModal] = useState(false);
 
   useEffect(() => {
     const bootstrap = async () => {
@@ -209,8 +212,8 @@ export default function Dashboard() {
                   </div>
                   <p className="text-text-muted text-sm mb-4">
                     {latestSelfDesc ? (
-                      <Tooltip title={latestSelfDesc.replace(/[#*`]/g, '')} placement="bottom">
-                        <span className="line-clamp-2 cursor-help">
+                      <Tooltip title={latestSelfDesc.replace(/[#*`]/g, '')} placement="bottom" color='magenta'>
+                        <span className="line-clamp-2 cursor-help ">
                           {latestSelfDesc.replace(/[#*`]/g, '').substring(0, 50)}...
                         </span>
                       </Tooltip>
@@ -264,12 +267,23 @@ export default function Dashboard() {
                     )}
                   </div>
 
-                  {/* Action Button */}
-                  <Link to="/self-report/edit" className="block">
-                    <button className="btn-primary w-full text-sm py-2">
-                      编辑个人资料
-                    </button>
-                  </Link>
+                  {/* Action Buttons */}
+                  <div className="space-y-2">
+                    <Link to="/self-report/edit" className="block">
+                      <button className="btn-primary w-full text-sm py-2">
+                        编辑个人资料
+                      </button>
+                    </Link>
+                    <Button
+                      type="default"
+                      icon={<TrophyOutlined />}
+                      onClick={() => setShowAchievementModal(true)}
+                      className="w-full text-sm py-2 h-auto"
+                      style={{ height: 'auto', padding: '8px 16px' }}
+                    >
+                      可获得成就
+                    </Button>
+                  </div>
 
                   {/* Additional Info */}
                   <div className="mt-6 pt-4 border-t border-white/10">
@@ -369,6 +383,18 @@ export default function Dashboard() {
           </div>
         )}
       </div>
+
+      {/* 可获得成就弹窗 */}
+      <Modal
+        title="可获得成就"
+        open={showAchievementModal}
+        onCancel={() => setShowAchievementModal(false)}
+        footer={null}
+        width={1200}
+        className="achievement-modal"
+      >
+        <AchievementGrid />
+      </Modal>
     </div>
   );
 }

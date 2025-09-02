@@ -139,6 +139,13 @@ export const userService = {
   },
 
   /**
+   * 从飞书同步最新员工信息到数据库
+   */
+  async syncEmployees(): Promise<{ message: string; details: { total: number; created: number; updated: number; deactivated: number; errors: string[] } }> {
+    return api.post<{ message: string; details: { total: number; created: number; updated: number; deactivated: number; errors: string[] } }>('/users/sync/employees');
+  },
+
+  /**
    * 分配角色给用户
    */
   async assignRole(data: AssignRoleRequest): Promise<{ message: string }> {

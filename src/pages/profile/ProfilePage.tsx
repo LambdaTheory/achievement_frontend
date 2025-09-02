@@ -180,16 +180,29 @@ export default function ProfilePage({ userId, onBackToContacts, onUserClick }: {
           <div className="bg-white rounded-xl p-8 text-center shadow-sm border border-gray-200">
             {/* Avatar */}
             <div className="relative w-24 h-24 mx-auto mb-4">
-              {/* Pulsing border animation */}
-              <div className="absolute inset-1 rounded-full border border-green-400 animate-ping opacity-60"></div>
-              <div className="absolute inset-0.5 rounded-full border border-green-500 animate-pulse opacity-80"></div>
+              {/* Pulsing border animation - different for inactive users */}
+              {user.status === 'inactive' ? (
+                <>
+                  <div className="absolute inset-1 rounded-full border border-gray-300 opacity-40"></div>
+                  <div className="absolute inset-0.5 rounded-full border border-gray-400 opacity-60"></div>
+                </>
+              ) : (
+                <>
+                  <div className="absolute inset-1 rounded-full border border-green-400 animate-ping opacity-60"></div>
+                  <div className="absolute inset-0.5 rounded-full border border-green-500 animate-pulse opacity-80"></div>
+                </>
+              )}
               
               {/* Avatar content */}
-              <div className="avatar-base w-full h-full border-brand-primary/30 relative z-10">
+              <div className={`avatar-base w-full h-full border-brand-primary/30 relative z-10 ${user.status === 'inactive' ? 'grayscale opacity-75' : ''}`}>
                 {avatarUrl ? (
                   <img src={avatarUrl} alt={user.name} className="w-full h-full object-cover" />
                 ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 backdrop-blur-sm flex items-center justify-center text-text-primary font-bold text-2xl">
+                  <div className={`w-full h-full backdrop-blur-sm flex items-center justify-center text-text-primary font-bold text-2xl ${
+                    user.status === 'inactive' 
+                      ? 'bg-gradient-to-br from-gray-300/20 to-gray-400/20' 
+                      : 'bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20'
+                  }`}>
                     {user.name.slice(0, 1)}
                   </div>
                 )}
@@ -197,13 +210,21 @@ export default function ProfilePage({ userId, onBackToContacts, onUserClick }: {
             </div>
 
             {/* Name and Level */}
-            <div className="flex items-baseline justify-center gap-2 mb-2">
-              <h2 className="text-xl font-bold text-text-primary">
-                {user.name}
-              </h2>
-              <span className="text-sm text-gray-500 font-medium">
-                Lv. {user.level ?? '-'}
-              </span>
+            <div className="flex flex-col items-center gap-1 mb-2">
+              <div className="flex items-baseline justify-center gap-2">
+                <h2 className="text-xl font-bold text-text-primary">
+                  {user.name}
+                </h2>
+                <span className="text-sm text-gray-500 font-medium">
+                  Lv. {user.level ?? '-'}
+                </span>
+              </div>
+              {user.status === 'inactive' && (
+                <div className="inline-flex items-center gap-1 px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded-full border">
+                  <span className="w-2 h-2 bg-gray-400 rounded-full"></span>
+                  <span>已离职</span>
+                </div>
+              )}
             </div>
             <p className="text-text-muted text-sm mb-4">
               {latestSelfDesc ? (
@@ -341,9 +362,12 @@ export default function ProfilePage({ userId, onBackToContacts, onUserClick }: {
             {/* Action Button */}
             {me?.userId !== user.id && (
               <button
-                className={`btn-primary w-full text-sm py-2 ${likedToday ? 'opacity-50 cursor-not-allowed' : ''}`}
-                disabled={likeLoading || likedToday === true}
+                className={`btn-primary w-full text-sm py-2 ${
+                  likedToday || user.status === 'inactive' ? 'opacity-50 cursor-not-allowed' : ''
+                }`}
+                disabled={likeLoading || likedToday === true || user.status === 'inactive'}
                 onClick={async () => {
+                  if (user.status === 'inactive') return;
                   try {
                     setLikeLoading(true);
                     await userService.likeColleague(user.id);
@@ -367,7 +391,9 @@ export default function ProfilePage({ userId, onBackToContacts, onUserClick }: {
                     <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
                   </svg>
                   <span>
-                    {likedToday
+                    {user.status === 'inactive'
+                      ? "员工已离职"
+                      : likedToday
                       ? "今天已点赞"
                       : likeLoading
                       ? "点赞中..."

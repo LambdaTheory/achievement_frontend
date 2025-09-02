@@ -5,8 +5,6 @@ interface AchievementCardProps {
   achievement: Achievement;
   owned: boolean;
   rarityBorder: string;
-  showLikeCount?: boolean;
-  likeCount?: number;
 }
 
 export default function AchievementCard({
@@ -14,7 +12,7 @@ export default function AchievementCard({
   owned,
 }: AchievementCardProps) {
   return (
-    <div className="relative w-full h-[112px]  rounded-2xl flex items-center justify-center transition-all duration-300 overflow-hidden">
+    <div className="relative w-[112px] h-[112px]  rounded-2xl flex items-center justify-center transition-all duration-300 overflow-hidden">
       {/* 成就图标 */}
       <div className="relative z-10 w-24 h-24 flex items-center justify-center">
         {achievement.iconUrl ? (
