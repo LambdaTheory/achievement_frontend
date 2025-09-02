@@ -15,7 +15,11 @@ type PendingItem = {
   user?: { userId: string; name: string; avatarUrl?: string | null } | null;
 };
 
-export default function SelfReportReviewList() {
+interface SelfReportReviewListProps {
+  onReviewComplete?: (() => void) | null;
+}
+
+export default function SelfReportReviewList({ onReviewComplete }: SelfReportReviewListProps) {
   const [items, setItems] = useState<PendingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -54,6 +58,10 @@ export default function SelfReportReviewList() {
       await selfReportService.review(id, { approve });
       // 审核后刷新当前页
       await load(page);
+      // 刷新父组件的待审核数量
+      if (onReviewComplete) {
+        onReviewComplete();
+      }
       showSuccess(approve ? '审核通过成功' : '驳回成功');
     } catch (e) {
       const msg = e instanceof ApiError ? errorHandler.getUserFriendlyMessage(e) : (e as Error).message;

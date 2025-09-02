@@ -23,6 +23,7 @@ function App() {
   const [me, setMe] = useState<UserInfo | null>(null)
   const [checking, setChecking] = useState(true)
   const [showAssignAdmin, setShowAssignAdmin] = useState(false)
+  const [refreshPendingCount, setRefreshPendingCount] = useState<(() => void) | null>(null)
   const outlet = useOutlet()
   const navigate = useNavigate()
 
@@ -76,7 +77,7 @@ function App() {
         }}
       />
     )
-    if (selected === 'selfReviews') return <SelfReportReviewList />
+    if (selected === 'selfReviews') return <SelfReportReviewList onReviewComplete={refreshPendingCount} />
     if (selected === 'notificationTemplates') return <NotificationTemplatesPage />
     if (selected === 'permissionCenter') return <PermissionCenterPage />
     if (selected === 'auditLogs') return <OperationLogsPage onOpenProfile={(uid) => {
@@ -88,7 +89,7 @@ function App() {
       }
     }} />
     return null
-  }, [selected, profileUserId, me])
+  }, [selected, profileUserId, me, refreshPendingCount])
 
   if (checking) {
     return (
@@ -123,6 +124,11 @@ function App() {
     // 切换主模块时清除子路由（如 /self-report/edit），确保侧边栏点击生效
     navigate('/')
     setSelected(key)
+    
+    // 进入员工自述审核页面时刷新待审核数字
+    if (key === 'selfReviews' && refreshPendingCount) {
+      refreshPendingCount()
+    }
   }
 
   return (
@@ -133,6 +139,7 @@ function App() {
         onNavigate={handleNavigate}
         userName={me.name}
         userRoles={me.roles}
+        onRefreshPendingCount={setRefreshPendingCount}
       >
         {outlet ?? content}
         <AdminAssignmentModal

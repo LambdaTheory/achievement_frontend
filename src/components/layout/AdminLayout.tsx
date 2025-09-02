@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
-import { Button, } from 'antd';
+import { useEffect, useState } from 'react';
+import { Button, Badge } from 'antd';
 import { DashboardOutlined, TeamOutlined, TrophyOutlined, LogoutOutlined, SolutionOutlined, UserOutlined, NotificationOutlined, CrownOutlined, FileTextOutlined } from '@ant-design/icons';
+import { selfReportService } from '@/services/selfReports';
 
 import versionInfo from '../../../version.json';
 
@@ -21,11 +23,37 @@ export interface AdminLayoutProps {
   onNavigate: (key: NavKey) => void;
   onLogout?: () => void;
   children: ReactNode;
+  onRefreshPendingCount?: (refreshFn: () => void) => void;
 }
 
-export function AdminLayout({ userName, userRoles, selected, onNavigate, onLogout, children }: AdminLayoutProps) {
+export function AdminLayout({ userName, userRoles, selected, onNavigate, onLogout, children, onRefreshPendingCount }: AdminLayoutProps) {
   const isAdmin = (userRoles || []).some(r => r === 'admin' || r === 'super_admin');
   const isSuperAdmin = (userRoles || []).some(r => r === 'super_admin');
+  const [pendingReviewCount, setPendingReviewCount] = useState(0);
+
+  // 获取待审核自述数量
+  const fetchPendingCount = async () => {
+    if (!isAdmin) return;
+    try {
+      const res = await selfReportService.listPending({ limit: 1, offset: 0 });
+      setPendingReviewCount(res.pagination.total);
+    } catch (error) {
+      console.error('Failed to fetch pending review count:', error);
+    }
+  };
+
+  useEffect(() => {
+    if (isAdmin) {
+      fetchPendingCount();
+    }
+  }, [isAdmin]);
+
+  // 暴露刷新函数给外部
+  useEffect(() => {
+    if (onRefreshPendingCount) {
+      onRefreshPendingCount(fetchPendingCount);
+    }
+  }, [onRefreshPendingCount]);
   
   const nav: NavItem[] = [
     { key: 'home', label: '主页', icon: <DashboardOutlined /> },
@@ -54,7 +82,14 @@ export function AdminLayout({ userName, userRoles, selected, onNavigate, onLogou
               }`}
             >
               <span className="text-lg">{item.icon}</span>
-              <span>{item.label}</span>
+              <span className="flex-1 text-left">{item.label}</span>
+              {item.key === 'selfReviews' && pendingReviewCount > 0 && (
+                <Badge 
+                  count={pendingReviewCount} 
+                  size="small"
+                  style={{ backgroundColor: '#f5222d' }}
+                />
+              )}
             </button>
           ))}
         </nav>
