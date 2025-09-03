@@ -11,6 +11,7 @@ export interface Achievement {
   id: number;
   name: string;
   iconUrl?: string | null;
+  imageKey?: string | null;
   description?: string | null;
   rarity?: string | null;
   validityDays?: number | null;
@@ -24,6 +25,7 @@ export type CreateAchievementRequest = {
   name: string;
   grantType: string;
   iconUrl?: string | null;
+  imageKey: string;
   description?: string | null;
   rarity?: string | null;
   validityDays?: number | null;

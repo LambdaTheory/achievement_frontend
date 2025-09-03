@@ -37,6 +37,7 @@ const defaultForm: CreateAchievementRequest = {
   validityDays: 0,
   category: "",
   condition: "",
+  imageKey: "",
 };
 
 // 分类选项将从API动态获取
@@ -120,6 +121,7 @@ export default function AchievementCreateModal({
         name: values.name.trim(),
         grantType: "manual",
         iconUrl: iconUrlToUse,
+        imageKey: values.imageKey ? String(values.imageKey).trim() : undefined,
         description: String(values.description ?? "").trim(),
         rarity: String(values.rarity),
         validityDays: values.validityDays,
@@ -285,7 +287,30 @@ export default function AchievementCreateModal({
 
         <Row gutter={16}>
           <Col span={24}>
-            <Form.Item label="图标文件">
+            <Form.Item
+              label={
+                <span>
+                  图片标识
+                  <Tooltip title="用于发送飞书卡片消息的图片显示">
+                    <QuestionCircleOutlined style={{ marginLeft: 4, color: '#999' }} />
+                  </Tooltip>
+                </span>
+              }
+              name="imageKey"
+              rules={[
+                { required: true, message: "请输入图片标识" },
+                { max: 100, message: "图片标识长度不能超过100个字符" },
+              ]}
+            >
+              <Input placeholder="请输入图片标识" />
+            </Form.Item>
+          </Col>
+        </Row>
+
+        <Row gutter={16}>
+          <Col span={24}>
+            <Form.Item
+              label="图标文件">
               <Upload
                 listType="picture-card"
                 beforeUpload={() => false}

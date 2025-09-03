@@ -59,6 +59,7 @@ export default function AchievementEditModal({
         category: achievement.category ?? "",
         condition: achievement.condition ?? "",
         grantType: achievement.grantType,
+        imageKey: achievement.imageKey ?? "",
       });
     }
   }, [isOpen, achievement, form]);
@@ -119,6 +120,7 @@ export default function AchievementEditModal({
       const payload: UpdateAchievementRequest = {
         name: values.name ? String(values.name).trim() : undefined,
         iconUrl: iconUrlToUse,
+        imageKey: values.imageKey !== undefined ? String(values.imageKey).trim() : undefined,
         description:
           values.description !== undefined
             ? String(values.description).trim()
@@ -265,6 +267,28 @@ export default function AchievementEditModal({
                 showCount
                 maxLength={100}
               />
+            </Form.Item>
+          </Col>
+        </Row>
+
+        <Row gutter={16}>
+          <Col span={24}>
+            <Form.Item
+              label={
+                <span>
+                  图片Key
+                  <Tooltip title="用于发送飞书卡片消息的图片显示">
+                    <QuestionCircleOutlined style={{ marginLeft: 4, color: '#999' }} />
+                  </Tooltip>
+                </span>
+              }
+              name="imageKey"
+              rules={[
+                { required: true, message: '请输入图片Key' },
+                { max: 200, message: '图片Key不能超过200个字符' },
+              ]}
+            >
+              <Input placeholder="请输入图片Key" />
             </Form.Item>
           </Col>
         </Row>
