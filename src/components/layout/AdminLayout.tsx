@@ -59,7 +59,7 @@ export function AdminLayout({ userName, userRoles, selected, onNavigate, onLogou
     { key: 'home', label: '主页', icon: <DashboardOutlined /> },
     { key: 'my', label: '我的', icon: <UserOutlined /> },
     { key: 'users', label: '通讯录', icon: <TeamOutlined /> },
-    { key: 'achievements', label: '成就管理', icon: <TrophyOutlined /> },
+    { key: 'achievements', label: '成就管理', icon: <TrophyOutlined />, hidden: !isAdmin },
     { key: 'selfReviews', label: '员工自述审核', icon: <SolutionOutlined />, hidden: !isAdmin },
     { key: 'notificationTemplates', label: '通知模板', icon: <NotificationOutlined />, hidden: !isAdmin },
     { key: 'permissionCenter', label: '权限中心', icon: <CrownOutlined />, hidden: !isSuperAdmin },

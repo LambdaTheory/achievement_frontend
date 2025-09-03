@@ -68,6 +68,10 @@ function App() {
 
   // 无
 
+  // 权限检查
+  const isAdmin = (me?.roles || []).some(r => r === 'admin' || r === 'super_admin')
+  const isSuperAdmin = (me?.roles || []).some(r => r === 'super_admin')
+
   const content = useMemo(() => {
     if (selected === 'home') return <HomePage onOpenProfile={(uid) => {
       if (me?.userId === uid) {
@@ -80,7 +84,15 @@ function App() {
       }
     }} />
     if (selected === 'my') return <Dashboard />
-    if (selected === 'achievements') return <AchievementsList />
+    if (selected === 'achievements') {
+      if (!isAdmin) {
+        // 没有管理员权限，重定向到主页
+        setSelected('home')
+        setSearchParams({ page: 'home' })
+        return null
+      }
+      return <AchievementsList />
+    }
     if (selected === 'users') return (
       <Contacts 
         onOpenProfile={(uid) => {
@@ -119,7 +131,7 @@ function App() {
       }
     }} />
     return null
-  }, [selected, profileUserId, me, refreshPendingCount])
+  }, [selected, profileUserId, me, refreshPendingCount, isAdmin, isSuperAdmin])
 
   if (checking) {
     return (
